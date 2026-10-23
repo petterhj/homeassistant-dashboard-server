@@ -53,9 +53,9 @@ async def exception_handler(request: Request, exc: Exception) -> Response:
 
     if not is_api_request:
         return templates.TemplateResponse(
+            request,
             "dashboard/error.html",
             {
-                "request": request,
                 "message": "Configuration Error",
                 "details": str(exc),
             },
@@ -76,13 +76,13 @@ async def exception_handler(request: Request, exc: Exception) -> Response:
 
         return JSONResponse(
             content=jsonable_encoder({"detail": errors}),
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         )
 
     # Handle configuration errors
     elif isinstance(exc, ConfigurationError):
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "detail": "Configuration Error",
                 "message": str(exc),

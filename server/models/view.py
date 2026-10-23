@@ -13,4 +13,4 @@ class View(BaseModel):
     @computed_field
     @property
     def last_capture(self) -> Capture | None:
-        return max(self.captures, key=lambda c: c.timestamp)
+        return max(self.captures, key=lambda c: c.timestamp, default=None)

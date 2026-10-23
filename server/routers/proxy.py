@@ -44,7 +44,7 @@ async def config(
 async def entity(
     request: Request,
     client: HomeAssistantClient = Depends(get_homeassistant_client),
-    entity_id: str = PathParam(regex=r"^[0-9A-Za-z\_]+\.[0-9A-Za-z\_]+$"),
+    entity_id: str = PathParam(pattern=r"^[0-9A-Za-z\_]+\.[0-9A-Za-z\_]+$"),
     history: bool = False,
     period_start: datetime = None,
     period_end: datetime = None,
@@ -62,7 +62,7 @@ async def entity(
     entity = _homeassistant_request(client.get_entity, entity_id=entity_id)
 
     output = {
-        **entity.state.dict(),
+        **entity.state.model_dump(),
     }
 
     if history:
@@ -90,9 +90,9 @@ async def entity(
 
     if output_format is OutputFormat.html:
         return templates.TemplateResponse(
+            request,
             "proxy/entity.html",
             {
-                "request": request,
                 "entity": output,
             },
         )

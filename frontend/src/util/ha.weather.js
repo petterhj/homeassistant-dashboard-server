@@ -1,5 +1,5 @@
 /* eslint-disable vue/max-len */
-/* eslint-disable @stylistic/js/indent */
+/* eslint-disable @stylistic/indent */
 
 // Based on
 //  https://github.com/home-assistant/frontend/blob/dev/src/data/weather.ts

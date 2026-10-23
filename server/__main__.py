@@ -29,7 +29,7 @@ if __name__ == "__main__":
     configure_logger(config)
 
     logger.info("Starting server...")
-    for name, value in config.dict().items():
+    for name, value in config.model_dump().items():
         logger.info(f"> {name}: {value}")
 
     Server("app", config).run()

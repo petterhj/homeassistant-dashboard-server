@@ -1,6 +1,6 @@
 import globals from 'globals';
 import js from '@eslint/js';
-import stylisticJs from '@stylistic/eslint-plugin-js';
+import stylistic from '@stylistic/eslint-plugin';
 import pluginVue from 'eslint-plugin-vue';
 
 export default [
@@ -8,7 +8,7 @@ export default [
   ...pluginVue.configs['flat/recommended'],
   {
     plugins: {
-      '@stylistic/js': stylisticJs,
+      '@stylistic': stylistic,
     },
     languageOptions: {
       globals: {
@@ -18,16 +18,16 @@ export default [
     },
     files: ['**/*.js', '**/*.mjs', '**/*.vue'],
     rules: {
-      '@stylistic/js/comma-dangle': ['error', {
+      '@stylistic/comma-dangle': ['error', {
         'arrays': 'always-multiline',
         'objects': 'always-multiline',
         'imports': 'always-multiline',
         'exports': 'always-multiline',
         'functions': 'never',
       }],
-      '@stylistic/js/indent': ['error', 2, { 'SwitchCase': 1 }],
-      '@stylistic/js/semi': ['error', 'always'],
-      '@stylistic/js/quotes': ['error', 'single'],
+      '@stylistic/indent': ['error', 2, { 'SwitchCase': 1 }],
+      '@stylistic/semi': ['error', 'always'],
+      '@stylistic/quotes': ['error', 'single'],
 
       'vue/max-attributes-per-line': ['error', {
         'singleline': {
