@@ -150,11 +150,11 @@ const sunData = computed(() => {
             <linearGradient :id="ids.dawn" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop
                 offset="0%"
-                style="stop-color: rgb(var(--color-lighter)); stop-opacity: 1"
+                style="stop-color: var(--color-lighter); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.dawnProgressPercent ?? 0}%`"
-                style="stop-color: rgb(var(--color-lighter)); stop-opacity: 1"
+                style="stop-color: var(--color-lighter); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.dawnProgressPercent ?? 0}%`"
@@ -171,11 +171,11 @@ const sunData = computed(() => {
             >
               <stop
                 offset="0%"
-                style="stop-color: rgb(var(--color-lightest)); stop-opacity: 1"
+                style="stop-color: var(--color-lightest); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.dayProgressPercent ?? 0}%`"
-                style="stop-color: rgb(var(--color-lightest)); stop-opacity: 1"
+                style="stop-color: var(--color-lightest); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.dayProgressPercent ?? 0}%`"
@@ -186,11 +186,11 @@ const sunData = computed(() => {
             <linearGradient :id="ids.dusk" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop
                 offset="0%"
-                style="stop-color: rgb(var(--color-lighter)); stop-opacity: 1"
+                style="stop-color: var(--color-lighter); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.duskProgressPercent ?? 0}%`"
-                style="stop-color: rgb(var(--color-lighter)); stop-opacity: 1"
+                style="stop-color: var(--color-lighter); stop-opacity: 1"
               />
               <stop
                 :offset="`${sunData?.duskProgressPercent ?? 0}%`"

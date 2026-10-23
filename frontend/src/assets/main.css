@@ -1,20 +1,26 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import './safelist.css';
+
+/* Dashboard configuration may contain Tailwind classes */
+@source '../../../data';
+
+@theme static {
+  --color-*: initial;
+  --color-dark: rgb(0 0 0);
+  --color-light: rgb(55 55 55);
+  --color-lighter: rgb(100 100 100);
+  --color-lightest: rgb(185 185 185);
+
+  --font-sans: Roboto;
+}
 
 @layer base {
   :root {
-    --color-dark: 0 0 0;
-    --color-light: 55 55 55;
-    --color-lighter: 100 100 100;
-    --color-lightest: 185 185 185;
-    --color-white: 255 255 255;
-
-    --color-dark-rgb: rgb(var(--color-dark));
-    --color-light-rgb: rgb(var(--color-light));
-    --color-lighter-rgb: rgb(var(--color-lighter));
-    --color-lightest-rgb: rgb(var(--color-lightest));
-    --color-white-rgb: rgb(var(--color-white));
+    --color-dark-rgb: var(--color-dark);
+    --color-light-rgb: var(--color-light);
+    --color-lighter-rgb: var(--color-lighter);
+    --color-lightest-rgb: var(--color-lightest);
+    --color-white-rgb: rgb(255 255 255);
 
     --weather-icon-cloud-front-color: var(--color-lightest-rgb);
     --weather-icon-cloud-back-color: var(--color-lighter-rgb);

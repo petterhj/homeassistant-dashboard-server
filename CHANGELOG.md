@@ -1,3 +1,23 @@
+## ?.?.?
+
+- Upgraded to Tailwind CSS v4. Classes used in `style` options keep working,
+  with these exceptions:
+  - `shadow-sm`, `drop-shadow-sm`, `rounded-sm`, `blur-sm` and
+    `backdrop-blur-sm` are larger; use the new `-xs` sizes for the previous
+    look.
+  - Rings default to the current text color instead of blue.
+  - `*-opacity-*` classes have been removed; use the opacity modifier instead,
+    e.g. `bg-dark/50`.
+  - `blur-0` and `backdrop-blur-0` are now `blur-none` and `backdrop-blur-none`.
+  - Spacing classes are no longer limited to a fixed scale (e.g. `h-42` now
+    works).
+- Upgraded frontend dependencies (Vite 8, Vue Router 5, ESLint 10 and more).
+- Upgraded server dependencies (FastAPI, Starlette 1.x, Pydantic,
+  homeassistant-api 5, websockets, Playwright).
+- Fixed `/api/views` failing for views without captures.
+- Fixed out of sync frontend lockfile breaking the Docker build.
+- Node.js 22.12 or newer is required to build the frontend.
+
 ## 0.6.0
 
 - Added support for multiple dashboard views.

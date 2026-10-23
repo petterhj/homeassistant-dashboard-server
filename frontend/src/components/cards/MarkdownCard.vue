@@ -66,6 +66,8 @@ const content = computed(() => {
 </template>
 
 <style scoped>
+@reference '@/assets/main.css';
+
 :deep(h1),
 :deep(h2),
 :deep(h3) {

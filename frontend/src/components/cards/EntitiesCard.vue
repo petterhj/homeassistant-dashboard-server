@@ -186,7 +186,7 @@ const getGroupEntities = (groupConfig) => {
                 {{ getSecondaryInfo(entityConfig) }}
               </span>
             </span>
-            <span class="flex-grow text-right font-semibold">
+            <span class="grow text-right font-semibold">
               {{ getValue(entityConfig) }}
             </span>
           </div>
@@ -239,7 +239,7 @@ const getGroupEntities = (groupConfig) => {
                 {{ groupConfig.title }}
               </span>
             </span>
-            <div class="flex-grow flex gap-4 justify-end">
+            <div class="grow flex gap-4 justify-end">
               <template
                 v-for="(entityConfig, entityIndex) in getGroupEntities(groupConfig)"
                 :key="`${index}_${entityConfig.entity}_${entityIndex}`"
