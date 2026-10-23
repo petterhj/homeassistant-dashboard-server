@@ -2,6 +2,7 @@ from asyncio import timeout as async_timeout
 from datetime import datetime, timedelta
 from json import loads as json_loads
 from time import time
+from urllib.parse import urlencode
 
 from dateutil import parser as date_parser
 from dateutil.relativedelta import relativedelta
@@ -166,10 +167,12 @@ async def calendar(
         try:
             for event in client.request(
                 f"calendars/{entity_id}",
-                params={
-                    "start": now.isoformat(),
-                    "end": (now + relativedelta(months=3)).isoformat(),
-                },
+                params=urlencode(
+                    {
+                        "start": now.isoformat(),
+                        "end": (now + relativedelta(months=3)).isoformat(),
+                    }
+                ),
             ):
                 event["entity_id"] = entity_id
                 event["calendar_name"] = name
