@@ -45,6 +45,7 @@ async function startApp() {
     app.use(router);
     app.use(i18n);
     app.mount('#app');
+    useServer().watchConfig();
   }
 }
 

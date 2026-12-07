@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 from fastapi import APIRouter, Depends, status, HTTPException
 
 from ..dependencies import get_config, get_view, get_views
@@ -16,6 +18,14 @@ async def config(
     config: dict = Depends(get_config),
 ) -> Config:
     return config
+
+
+@router.get("/config/hash", summary="Get a hash of the configuration")
+async def config_hash(
+    config: Config = Depends(get_config),
+) -> dict[str, str]:
+    """Lets clients detect configuration changes and reload."""
+    return {"hash": sha256(config.model_dump_json().encode()).hexdigest()}
 
 
 @router.get("/views", summary="List all views")

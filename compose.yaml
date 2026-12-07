@@ -22,6 +22,8 @@ services:
         - action: sync
           path: ./server
           target: /app/server
+          ignore:
+            - .claude/
         - action: rebuild
           path: ./pyproject.toml
         - action: rebuild

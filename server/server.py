@@ -1,52 +1,9 @@
-# https://github.com/samuelcolvin/watchfiles
-# https://github.com/encode/uvicorn/blob/master/uvicorn/supervisors/watchfilesreload.py
-
-from pathlib import Path
-from socket import socket
-from typing import Optional, List, Callable
-
 from fastapi import FastAPI
 from uvicorn import Config as UvicornConfig, Server as UvicornServer
 from uvicorn.supervisors import Multiprocess
-from uvicorn.supervisors.watchfilesreload import (
-    FileFilter,
-    WatchFilesReload,
-)
-from watchfiles import watch
+from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 
 from .models.server import ServerConfig
-
-
-class Reloader(WatchFilesReload):
-    def __init__(
-        self,
-        config: UvicornConfig,
-        target: Callable[[Optional[List[socket]]], None],
-        sockets: List[socket],
-    ) -> None:
-        super().__init__(config, target, sockets)
-
-        if config.reload_dirs:
-            self.reload_dirs = config.reload_dirs
-        else:
-            self.reload_dirs.append(Path.cwd())
-
-        self.watch_filter = FileFilter(config)
-        self.watcher = watch(
-            *self.reload_dirs,
-            watch_filter=None,
-            stop_event=self.should_exit,
-            # using yield_on_timeout here mostly to make sure tests don't
-            # hang forever, won't affect the class's behavior
-            yield_on_timeout=True,
-        )
-
-    def should_restart(self) -> Optional[List[Path]]:
-        changes = next(self.watcher)
-        if changes:
-            unique_paths = {Path(c[1]) for c in changes}
-            return [p for p in unique_paths if self.watch_filter(p)]
-        return None
 
 
 class Server:
@@ -73,7 +30,7 @@ class Server:
         self.supervisor_type = None
 
         if self.config.should_reload:
-            self.supervisor_type = Reloader
+            self.supervisor_type = WatchFilesReload
         if self.config.workers > 1:
             self.supervisor_type = Multiprocess
 

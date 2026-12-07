@@ -38,6 +38,36 @@ export function useServer() {
     return state.config;
   };
 
+  // Reload the page when the server configuration changes
+  const watchConfig = (intervalMs = 10000) => {
+    let lastHash;
+
+    const check = async () => {
+      let hash;
+      try {
+        const response = await fetch('/api/config/hash');
+        if (response.ok) {
+          ({ hash } = await response.json());
+        } else if (response.status === 422) {
+          hash = 'invalid';
+        } else {
+          return; // Server unavailable, e.g. while restarting
+        }
+      } catch {
+        return;
+      }
+
+      if (lastHash !== undefined && hash !== lastHash) {
+        console.info('Configuration changed, reloading...');
+        window.location.reload();
+      }
+      lastHash = hash;
+    };
+
+    check();
+    return setInterval(check, intervalMs);
+  };
+
   const currentView = computed(() => {
     const { viewName } = router.currentRoute.value.params;
     if (!state.config || !viewName) {
@@ -47,5 +77,5 @@ export function useServer() {
     return state.config.views?.find(view => view.name === viewName) || null;
   });
 
-  return { ...toRefs(state), getConfig, currentView };
+  return { ...toRefs(state), getConfig, watchConfig, currentView };
 }
