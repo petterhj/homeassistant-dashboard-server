@@ -30,7 +30,6 @@ from ..models.config import Config
 from ..socket import socket_service_call
 from .static import templates
 
-
 router = APIRouter()
 
 
