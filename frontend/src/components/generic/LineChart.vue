@@ -57,6 +57,12 @@ const props = defineProps({
     required: false,
     default: null,
   },
+  xAxisLabelStyle: {
+    // Overrides for the x-axis label style, e.g. `{ fontWeight: 500 }`
+    type: Object,
+    required: false,
+    default: () => ({}),
+  },
   xAxisScale: {
     type: Object,
     required: false,
@@ -183,6 +189,7 @@ const chartOptions = computed(() => {
         fontWeight: 'bolder',
         hideOverlap: true,
         lineHeight: 24,
+        ...props.xAxisLabelStyle,
       },
     },
     yAxis: {

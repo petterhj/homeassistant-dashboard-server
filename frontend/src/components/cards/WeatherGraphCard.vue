@@ -142,6 +142,7 @@ const chartProps = computed(() => {
     xAxis: false,
     xAxisLabels: props.showTimeLabels,
     xAxisLabelValues: timeLabelValues,
+    xAxisLabelStyle: { fontWeight: 500 },
     xAxisScale: xAxisScale.value,
     yAxis: false,
     yAxisScale: yAxisScale.value,
