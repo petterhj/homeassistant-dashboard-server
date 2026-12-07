@@ -2,7 +2,7 @@
 @import './safelist.css';
 
 /* Dashboard configuration may contain Tailwind classes */
-@source '../../../data';
+@source '../../../data/**/*.{yaml,yml}';
 
 @theme static {
   --color-*: initial;
