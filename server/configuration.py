@@ -1,13 +1,35 @@
+import json
+import tomllib
+from configparser import ConfigParser
 from pathlib import Path
 
 from yaml import (
+    add_constructor,
     load as yaml_load,
     SafeLoader,
     ScalarNode,
 )
-from yamlinclude import YamlIncludeConstructor
+from yaml_include import Constructor as IncludeConstructor
 
 from .exceptions import ConfigurationError
+
+
+def _load_include(urlpath: str, file, loader_type):
+    """Parse an included file by its extension, as pyyaml-include 1.x did."""
+    suffix = Path(urlpath).suffix.lower()
+
+    if suffix == ".json":
+        return json.load(file)
+    if suffix == ".toml":
+        return tomllib.load(file)
+    if suffix == ".txt":
+        return file.read().decode("utf-8")
+    if suffix == ".ini":
+        parser = ConfigParser()
+        parser.read_string(file.read().decode("utf-8"))
+        return {s: dict(parser[s]) for s in parser.sections()}
+
+    return yaml_load(file, Loader=loader_type)
 
 
 def secret_constructor(base_path: Path) -> str:
@@ -37,9 +59,10 @@ def secret_constructor(base_path: Path) -> str:
 def yaml_loader(base_path: Path):
     """Add constructors to the PyYAML loader."""
     loader = SafeLoader
-    YamlIncludeConstructor.add_to_loader_class(
-        loader_class=loader,
-        base_dir=base_path,
+    add_constructor(
+        "!include",
+        IncludeConstructor(base_dir=base_path, custom_loader=_load_include),
+        loader,
     )
     loader.add_constructor("!secret", secret_constructor(base_path))
     return loader
