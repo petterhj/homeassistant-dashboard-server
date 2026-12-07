@@ -1,0 +1,167 @@
+esphome:
+  name: inkplate
+  friendly_name: inkplate
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+    version: latest
+  flash_size: 4MB
+  cpu_frequency: 240MHz
+  #psram: true
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Inkplate Fallback Hotspot"
+    password: !secret captive_portal_password
+
+  manual_ip:
+    static_ip: 192.168.1.58
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+
+captive_portal:
+
+i2c:
+
+
+time:
+  - platform: pcf85063
+    id: esptime
+    # repeated synchronization is not necessary unless the external RTC
+    # is much more accurate than the internal clock
+    update_interval: never
+  - platform: homeassistant
+    # instead try to synchronize via network repeatedly ...
+    on_time_sync:
+      then:
+        # ... and update the RTC when the synchronization was successful
+        pcf85063.write_time:
+
+mcp23017:
+  - id: mcp23017_hub
+    address: 0x20
+
+binary_sensor:
+  - platform: status
+    name: "Inkplate Status"
+    id: system_status
+
+switch:
+  - platform: restart
+    name: "Inkplate Restart"
+  - platform: gpio
+    id: battery_read_mosfet
+    pin:
+      mcp23xxx: mcp23017_hub
+      number: 9
+
+sensor:
+  - platform: adc
+    id: battery_voltage
+    update_interval: never
+    attenuation: 12db
+    pin: 35
+  - platform: template
+    name: "Inkplate Battery Voltage"
+    unit_of_measurement: "V"
+    accuracy_decimals: 3
+    lambda: |-
+      // Enable MOSFET to connect battery voltage divider
+      id(battery_read_mosfet).turn_on();
+      // Wait for voltage to stabilize
+      delay(5);
+      // Sample ADC value
+      float adc = id(battery_voltage).sample();
+      // Disable MOSFET to save power
+      id(battery_read_mosfet).turn_off();
+      return adc;
+    filters:
+      - multiply: 2 # Compensate for voltage divider (1:2 ratio)
+
+# Fonts for display
+font:
+  - file: "gfonts://Roboto"
+    id: roboto_small
+    size: 16
+  - file: "gfonts://Roboto"
+    id: roboto_large
+    size: 24
+
+# Button to manually update display
+button:
+  - platform: template
+    name: "Update Display"
+    on_press:
+      then:
+        - component.update: inkplate_display
+
+display:
+  - platform: inkplate6
+    id: inkplate_display
+    greyscale: true
+    partial_updating: false
+    update_interval: 300s  # Update every 5 minutes
+    model: inkplate_10
+
+    ckv_pin: 32
+    sph_pin: 33
+    gmod_pin:
+      mcp23xxx: mcp23017_hub
+      number: 1
+    gpio0_enable_pin:
+      mcp23xxx: mcp23017_hub
+      number: 8
+    oe_pin:
+      mcp23xxx: mcp23017_hub
+      number: 0
+    spv_pin:
+      mcp23xxx: mcp23017_hub
+      number: 2
+    powerup_pin:
+      mcp23xxx: mcp23017_hub
+      number: 4
+    wakeup_pin:
+      mcp23xxx: mcp23017_hub
+      number: 3
+    vcom_pin:
+      mcp23xxx: mcp23017_hub
+      number: 5
+
+    lambda: |-
+      // Clear display with white background
+      it.fill(COLOR_ON);
+      
+      // Draw test content
+      it.rectangle(10, 10, 100, 50, COLOR_OFF);
+      it.printf(60, 35, id(roboto_large), COLOR_OFF, TextAlign::CENTER, "Test");
+      
+      // Show status
+      if (id(system_status).state) {
+        it.printf(600, 400, id(roboto_large), COLOR_OFF, TextAlign::CENTER, "Inkplate 10 Ready");
+      } else {
+        it.printf(600, 400, id(roboto_large), COLOR_OFF, TextAlign::CENTER, "System Error");
+      }
+      
+      // Show time if available
+      if (id(esptime).now().is_valid()) {
+        auto time_str = id(esptime).now().strftime("%H:%M");
+        it.printf(1150, 25, id(roboto_small), COLOR_OFF, TextAlign::TOP_RIGHT, "%s", time_str.c_str());
+      }

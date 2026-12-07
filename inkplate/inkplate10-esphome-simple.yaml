@@ -1,0 +1,189 @@
+esphome:
+  name: inkplate
+  friendly_name: inkplate
+  on_boot:
+    priority: -100
+    then:
+      - delay: 5s
+      - component.update: inkplate_display
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+    version: recommended
+  flash_size: 4MB
+  cpu_frequency: 240MHz
+
+# Enable logging for debugging
+logger:
+  level: DEBUG
+
+# Enable API and OTA for uploading firmware
+api:
+  encryption:
+    key: !secret encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  manual_ip:
+    static_ip: 192.168.1.41
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+
+i2c:
+
+# HTTP request component for downloading images
+http_request:
+  useragent: esphome/inkplate10
+  timeout: 30s
+  verify_ssl: False
+
+# Add time component for timestamp display
+time:
+  - platform: sntp
+    id: esptime
+
+mcp23017:
+  - id: mcp23017_hub
+    address: 0x20
+
+# Add status sensor for connectivity info
+binary_sensor:
+  - platform: status
+    name: "Inkplate Status"
+    id: system_status
+
+# Add minimal font for status text
+font:
+  - file: gfonts://Roboto@400
+    id: roboto_small
+    size: 16
+    glyphs: '0123456789:.- +ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  - file: gfonts://Roboto@400
+    id: roboto_large
+    size: 24
+    glyphs: '0123456789:.- ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+
+# Online image component - downloads at runtime, stores in RAM
+online_image:
+  - url: http://192.168.1.89:8089/dashboard.bmp
+    id: dashboard_image
+    format: BMP
+    type: GRAYSCALE
+    #resize: 600x400  # Try a smaller size first to test decoding
+    on_download_finished:
+      then:
+        - logger.log: "Image downloaded successfully! Size: 1200x825"
+        - component.update: inkplate_display
+    on_error:
+      then:
+        - logger.log: "Image download failed!"
+        - component.update: inkplate_display
+
+# Interval to refresh dashboard every 10 minutes
+interval:
+  - interval: 10min
+    then:
+      - component.update: inkplate_display
+
+# Remove button to save space
+# button:
+#   - platform: template
+#     name: "Update Display"
+#     on_press:
+#       then:
+#         - component.update: inkplate_display
+
+display:
+  - platform: inkplate
+    id: inkplate_display
+    greyscale: true
+    partial_updating: false
+    update_interval: never  # Controlled by interval component (10 minutes)
+    model: inkplate_10
+
+    ckv_pin: 32
+    sph_pin: 33
+    gmod_pin:
+      mcp23xxx: mcp23017_hub
+      number: 1
+    gpio0_enable_pin:
+      mcp23xxx: mcp23017_hub
+      number: 8
+    oe_pin:
+      mcp23xxx: mcp23017_hub
+      number: 0
+    spv_pin:
+      mcp23xxx: mcp23017_hub
+      number: 2
+    powerup_pin:
+      mcp23xxx: mcp23017_hub
+      number: 4
+    wakeup_pin:
+      mcp23xxx: mcp23017_hub
+      number: 3
+    vcom_pin:
+      mcp23xxx: mcp23017_hub
+      number: 5
+
+    lambda: |-
+      ESP_LOGI("main", "=== DISPLAY UPDATE START ===");
+      
+      // Clear display with white background
+      it.fill(COLOR_ON);
+      
+      // Comment out header text to avoid covering the image
+      // it.printf(600, 50, id(roboto_large), COLOR_OFF, TextAlign::CENTER, "Inkplate 10 Dashboard");
+      
+      // Check if image download was successful
+      if (!id(dashboard_image).is_failed()) {
+        ESP_LOGI("main", "Dashboard image SUCCESS - ready to display");
+        ESP_LOGI("main", "Dashboard image get_width: %d, get_height: %d", id(dashboard_image).get_width(), id(dashboard_image).get_height());
+        
+        // Center the 600x400 image on the 1200x825 display
+        int x_offset = (1200 - id(dashboard_image).get_width()) / 2;
+        int y_offset = (825 - id(dashboard_image).get_height()) / 2;
+        ESP_LOGI("main", "Trying image at position %d,%d", x_offset, y_offset);
+        it.image(x_offset, y_offset, id(dashboard_image));
+        ESP_LOGI("main", "Image draw call completed");
+        
+        // Also try a small test rectangle to confirm drawing works
+        it.filled_rectangle(850, 750, 100, 50, COLOR_OFF);  // Bottom right corner
+        it.printf(900, 775, id(roboto_small), COLOR_ON, TextAlign::CENTER, "IMG OK");
+        
+      } else {
+        ESP_LOGI("main", "Dashboard image FAILED - showing fallback");
+
+        // Show fallback content
+        it.printf(600, 350, id(roboto_large), COLOR_OFF, TextAlign::CENTER, "Dashboard Loading...");
+
+        // Show connection status
+        if (id(system_status).state) {
+          it.printf(600, 400, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "WiFi: Connected");
+          it.printf(600, 420, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "Fetching dashboard image...");
+        } else {
+          it.printf(600, 400, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "WiFi: Disconnected");
+          it.printf(600, 420, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "Check network settings");
+        }
+
+        // Show time status
+        if (id(esptime).now().is_valid()) {
+          auto time_str = id(esptime).now().strftime("%H:%M:%S");
+          it.printf(600, 460, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "Time: %s", time_str.c_str());
+        } else {
+          it.printf(600, 460, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "Time: Not synced");
+        }
+
+        // Instructions
+        it.printf(600, 500, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "Dashboard URL:");
+        it.printf(600, 520, id(roboto_small), COLOR_OFF, TextAlign::CENTER, "http://inkplate.home.lan/dashboard.bmp");
+      }
+      
+      ESP_LOGI("main", "=== DISPLAY UPDATE COMPLETE ===");
