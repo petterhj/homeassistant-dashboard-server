@@ -22,6 +22,7 @@ services:
         - action: sync
           path: ./server
           target: /app/server
+          initial_sync: true
           ignore:
             - .claude/
         - action: rebuild
@@ -44,6 +45,7 @@ services:
         - action: sync
           path: ./frontend
           target: /frontend
+          initial_sync: true
           ignore:
             - node_modules/
             - dist/
