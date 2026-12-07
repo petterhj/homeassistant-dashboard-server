@@ -126,13 +126,13 @@ function showCalendarName(event) {
 
 <template>
   <BaseCard v-bind="card">
-    <ul class="flex flex-col">
+    <ul class="grid grid-cols-[auto_1fr] gap-x-2">
       <li
         v-for="(event, index) in sortedEvents"
         :key="index"
-        :class="['flex gap-3', index === 0 ? '' : event.showDate ? 'mt-2.5' : 'mt-1']"
+        :class="['grid grid-cols-subgrid col-span-2', index === 0 ? '' : event.showDate ? 'mt-2.5' : 'mt-1']"
       >
-        <div class="w-20 shrink-0 text-sm leading-6 font-bold">
+        <div class="text-sm leading-6 font-bold whitespace-nowrap">
           <span
             v-if="event.showDate"
             :class="{ 'today -ml-1.5 px-1.5 py-0.5 rounded': isToday(event.start) }"
