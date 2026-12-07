@@ -18,7 +18,7 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: build
+      prefix: fix
       include: scope
     groups:
       frontend:
@@ -31,7 +31,7 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: build
+      prefix: fix
       include: scope
     groups:
       python:
