@@ -1,5 +1,5 @@
 import { reactive, toRefs, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import router from '@/router';
 import { ValidationError } from '@/util/errors';
 
 const state = reactive({
@@ -7,8 +7,6 @@ const state = reactive({
 });
 
 export function useServer() {
-  const route = useRoute();
-
   const getConfig = async () => {
     if (state.config) {
       return state.config;
@@ -41,11 +39,12 @@ export function useServer() {
   };
 
   const currentView = computed(() => {
-    if (!state.config || !route.params.viewName) {
+    const { viewName } = router.currentRoute.value.params;
+    if (!state.config || !viewName) {
       return null;
     }
     
-    return state.config.views?.find(view => view.name === route.params.viewName) || null;
+    return state.config.views?.find(view => view.name === viewName) || null;
   });
 
   return { ...toRefs(state), getConfig, currentView };
