@@ -20,6 +20,30 @@
 - Fixed out of sync frontend lockfile breaking the Docker build.
 - Node.js 22.12 or newer is required to build the frontend.
 
+## [0.7.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.6.0...v0.7.0) (2026-12-07)
+
+
+### Features
+
+* **inkplate:** add testing ESPHome configs for Inkplate 10 ([9264ab3](https://github.com/petterhj/homeassistant-dashboard-server/commit/9264ab3b6cd18edfd5231b13d9ddff949b6c358b))
+
+
+### Bug Fixes
+
+* **capture:** skip incomplete captures and keep capture loop running ([545e275](https://github.com/petterhj/homeassistant-dashboard-server/commit/545e275a885ff680bbd927f6792244a510881102))
+* **capture:** time out captures that hang ([ec36a67](https://github.com/petterhj/homeassistant-dashboard-server/commit/ec36a67889e916a3cbb013083759c111d332a094))
+* **frontend:** read current route from router instance in server store ([1a3914d](https://github.com/petterhj/homeassistant-dashboard-server/commit/1a3914dd1c72d0eaf58d83e05c21b9f52e2d1076))
+* **proxy:** encode calendar query params for homeassistant-api 5.x ([cb94fe9](https://github.com/petterhj/homeassistant-dashboard-server/commit/cb94fe952e785f1bb6640f674e586360748ee188))
+* restrict service proxy to allowed services and harden Docker build ([91d1365](https://github.com/petterhj/homeassistant-dashboard-server/commit/91d13657e976365281bc14f93a1b5a09078d7f5b))
+
+
+### Build System
+
+* **deps:** update dependencies ([04006d8](https://github.com/petterhj/homeassistant-dashboard-server/commit/04006d8a46370a823a9fcea7be9122972ff60678))
+* **frontend:** limit Tailwind source scan to YAML files in data ([2e8ef51](https://github.com/petterhj/homeassistant-dashboard-server/commit/2e8ef5178ee37dc38da81a7d09974e57d866149a))
+* **frontend:** upgrade to Tailwind CSS v4 and latest major dependencies ([5017e42](https://github.com/petterhj/homeassistant-dashboard-server/commit/5017e42953c896786385153104b44adaa5b104d5))
+* replace bump-my-version with release-please ([2e4078a](https://github.com/petterhj/homeassistant-dashboard-server/commit/2e4078a213ba6b47cab1285bcd264343a2a785f4))
+
 ## 0.6.0
 
 - Added support for multiple dashboard views.
