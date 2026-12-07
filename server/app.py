@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, Request, status, HTTPException
@@ -18,7 +19,7 @@ from .routers.api import router as api_router
 from .routers.proxy import router as proxy_router
 from .routers.static import router as static_router, templates
 from .exceptions import ConfigurationError
-from .capture import capture_screenshot
+from .capture import capture_screenshot, capture_timeout
 from .util import repeat_every
 
 
@@ -120,10 +121,19 @@ async def capture_task() -> None:
 
         view = views[view]
         target_url = f"http://localhost:{config.server.port}/{view.name}"
+        timeout = capture_timeout(config)
         logger.info(f"Capturing view '{view.name}' from {target_url}")
-        await capture_screenshot(
-            config=config, url=target_url, view_name=view.name
-        )
+
+        try:
+            async with asyncio.timeout(timeout):
+                await capture_screenshot(
+                    config=config, url=target_url, view_name=view.name
+                )
+        except TimeoutError:
+            logger.error(
+                f"Capture of view '{view.name}' did not finish within "
+                f"{timeout} s., skipping it"
+            )
 
 
 @app.get("/{view_name:str}.{capture_format:str}", summary="Show capture")

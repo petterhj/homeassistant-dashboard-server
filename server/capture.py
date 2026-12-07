@@ -35,6 +35,16 @@ class IncompletePageError(Exception):
     """The page loaded, but some of its own resources did not."""
 
 
+def capture_timeout(config: Config) -> float:
+    """Upper bound, in seconds, for one call to `capture_screenshot`.
+
+    Each attempt may spend `timeout` on loading the page and again on the
+    screenshot, plus the delay; the margin covers starting the browser.
+    """
+    attempt_ms = 2 * config.capture.timeout + (config.capture.delay or 0)
+    return CAPTURE_ATTEMPTS * attempt_ms / 1000 + 60
+
+
 async def capture_screenshot(
     config: Config,
     url: str,
