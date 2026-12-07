@@ -2,12 +2,16 @@ from datetime import datetime
 from pathlib import Path
 from textwrap import wrap
 from time import mktime
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter
 from loguru import logger
 from PIL import Image, ImageFont, ImageDraw, ImageOps
 from playwright.async_api import (
     async_playwright,
+    BrowserContext,
+    ConsoleMessage,
+    Request,
     TimeoutError,
 )
 
@@ -17,6 +21,18 @@ from .models.server import ServerConfig
 
 assets_path = Path(__file__).parent.resolve() / "assets"
 router = APIRouter()
+
+CAPTURE_ATTEMPTS = 2
+
+# Console errors logged when the frontend fails to load its own chunks
+ASSET_LOAD_ERRORS = (
+    "Failed to fetch dynamically imported module",
+    "Unable to preload CSS",
+)
+
+
+class IncompletePageError(Exception):
+    """The page loaded, but some of its own resources did not."""
 
 
 async def capture_screenshot(
@@ -41,6 +57,9 @@ async def capture_screenshot(
 
     args["locale"] = "no-NO" if config.locale == "nb" else "en-GB"
 
+    tmp_capture_file.unlink(missing_ok=True)
+    incomplete_page = False
+
     async with async_playwright() as p:
         try:
             logger.info(f'Launching browser, url="{url}", args={args}')
@@ -52,44 +71,38 @@ async def capture_screenshot(
             error_message = str(e)
 
         else:
-            try:
-                logger.debug(f"Navigating to {url}")
-                page = await context.new_page()
-
-                await page.goto(
-                    url=str(url),
-                    wait_until=config.capture.wait_until,
-                    timeout=config.capture.timeout,
-                )
-
-                if config.capture.delay:
-                    logger.info(
-                        f"Delaying screenshot by {config.capture.delay} ms."
+            for attempt in range(1, CAPTURE_ATTEMPTS + 1):
+                try:
+                    await take_screenshot(
+                        context=context,
+                        config=config,
+                        url=url,
+                        view_name=view_name,
+                        output_file=tmp_capture_file,
                     )
-                    await page.wait_for_timeout(config.capture.delay)
+                    incomplete_page = False
+                    break
 
-                logger.info(
-                    "Capturing screenshot (view={}, timeout={} ms.)".format(
-                        view_name,
-                        config.capture.timeout,
+                except IncompletePageError as e:
+                    logger.warning(
+                        "Page did not load completely (attempt {}/{}): {}".format(
+                            attempt, CAPTURE_ATTEMPTS, e
+                        )
                     )
-                )
+                    error_message = f"Page did not load completely: {e}"
+                    incomplete_page = True
 
-                await page.screenshot(
-                    path=tmp_capture_file, timeout=config.capture.timeout
-                )
+                except TimeoutError as e:
+                    logger.error(f"Timeout while generating screenshot: {e}")
+                    error_message = f"Timeout ({config.capture.timeout} ms.)"
+                    break
 
-            except TimeoutError as e:
-                logger.error(f"Timeout while generating screenshot: {e}")
-                error_message = f"Timeout ({config.capture.timeout} ms.)"
+                except Exception as e:
+                    logger.exception("Could not generate screenshot")
+                    error_message = str(e)
+                    break
 
-            except Exception as e:
-                logger.exception("Could not generate screenshot")
-                error_message = str(e)
-
-            finally:
-                logger.debug("Closing the page")
-                await page.close()
+            await browser.close()
 
     logger.debug(f"Capture file exists: {tmp_capture_file.exists()}")
     captured_file_path = None
@@ -102,6 +115,15 @@ async def capture_screenshot(
             name=view_name,
         )
 
+    elif incomplete_page and (
+        previous_capture := find_last_capture(config, view_name)
+    ):
+        logger.warning(
+            f"Keeping previous capture `{previous_capture.name}` for view "
+            f"'{view_name}', since the page did not load completely"
+        )
+        captured_file_path = previous_capture
+
     else:
         captured_file_path = save_image(
             image=generate_fallback_image(config.capture, error_message),
@@ -112,6 +134,74 @@ async def capture_screenshot(
 
     capture_cleanup(config.server)
     return captured_file_path
+
+
+async def take_screenshot(
+    context: BrowserContext,
+    config: Config,
+    url: str,
+    view_name: str,
+    output_file: Path,
+) -> None:
+    """Load the page and save a screenshot of it to `output_file`.
+
+    Raises `IncompletePageError`, without taking the screenshot, when any of
+    the server's own resources failed to load (e.g. the server was restarting
+    while the page loaded its card chunks).
+    """
+    origin = urlsplit(url)._replace(path="/", query="", fragment="").geturl()
+    load_errors = []
+
+    def on_request_failed(request: Request) -> None:
+        if request.url.startswith(origin):
+            load_errors.append(f"{request.url} ({request.failure})")
+
+    def on_console(message: ConsoleMessage) -> None:
+        if message.type == "error" and any(
+            e in message.text for e in ASSET_LOAD_ERRORS
+        ):
+            load_errors.append(message.text)
+
+    logger.debug(f"Navigating to {url}")
+    page = await context.new_page()
+    page.on("requestfailed", on_request_failed)
+    page.on("console", on_console)
+
+    try:
+        await page.goto(
+            url=str(url),
+            wait_until=config.capture.wait_until,
+            timeout=config.capture.timeout,
+        )
+
+        if config.capture.delay:
+            logger.info(f"Delaying screenshot by {config.capture.delay} ms.")
+            await page.wait_for_timeout(config.capture.delay)
+
+        if load_errors:
+            raise IncompletePageError("; ".join(load_errors))
+
+        logger.info(
+            "Capturing screenshot (view={}, timeout={} ms.)".format(
+                view_name,
+                config.capture.timeout,
+            )
+        )
+
+        await page.screenshot(path=output_file, timeout=config.capture.timeout)
+
+    finally:
+        logger.debug("Closing the page")
+        await page.close()
+
+
+def find_last_capture(config: Config, view_name: str) -> Path | None:
+    capture_files = sorted(
+        config.server.capture_path.glob(
+            f"*_{view_name}.{config.capture.format.value}"
+        )
+    )
+    return capture_files[-1] if capture_files else None
 
 
 def save_image(

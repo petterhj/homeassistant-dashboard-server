@@ -93,7 +93,7 @@ async def exception_handler(request: Request, exc: Exception) -> Response:
 @repeat_every(
     seconds=server_config.capture_interval,
     wait_first=server_config.capture_wait_first,
-    raise_exceptions=True,
+    logger=logger,
 )
 async def capture_task() -> None:
     try:
