@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 from json import loads as json_loads
 from time import time
 
-from dateutil import parser as date_parser
 from dateutil.relativedelta import relativedelta
 from fastapi import (
     APIRouter,
