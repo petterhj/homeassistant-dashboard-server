@@ -38,7 +38,7 @@ function renderItem(itemSummary) {
 
 <template>
   <BaseCard v-bind="card">
-    <ul>
+    <ul v-if="todos?.items?.length">
       <li
         v-for="({ summary }, index) in todos?.items"
         :key="index"
@@ -49,5 +49,8 @@ function renderItem(itemSummary) {
         <span class="text-sm font-medium" v-html="renderItem(summary)" />
       </li>
     </ul>
+    <p v-else class="text-sm text-lightest text-center">
+      {{ t('todo.empty') }}
+    </p>
   </BaseCard>
 </template>

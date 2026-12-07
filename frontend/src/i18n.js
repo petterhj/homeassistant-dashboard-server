@@ -48,6 +48,7 @@ const messages = {
     },
     todo: {
       todo: 'Todo',
+      empty: 'Nothing to do',
     },
     petcare: {
       hub: 'Hub',
@@ -103,6 +104,7 @@ const messages = {
     },
     todo: {
       todo: 'Gjøreliste',
+      empty: 'Ingenting å gjøre',
     },
     petcare: {
       hub: 'Hub',
