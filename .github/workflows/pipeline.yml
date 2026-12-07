@@ -2,20 +2,36 @@ name: Pipeline
 
 on:
   push:
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v5
+
   tests:
     name: Run tests
+    needs: [release-please]
+    if: needs.release-please.outputs.release_created == 'true'
     uses: ./.github/workflows/tests.yaml
 
   build:
     name: Build and push
     needs: [tests]
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/build.yml

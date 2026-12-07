@@ -1,3 +1,5 @@
+# Changelog
+
 ## ?.?.?
 
 - Upgraded to Tailwind CSS v4. Classes used in `style` options keep working,

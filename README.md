@@ -23,12 +23,14 @@ A simple, customizable Home Assistant dashboard that can be used as a "backend" 
 $ docker build --tag inkplate-dashboard:latest .
 
 # Or build with your user ID to avoid permission issues
+# x-release-please-start-version
 $ docker build \
   --build-arg UID=$(id -u) \
   --build-arg GID=$(id -g) \
   --tag inkplate-dashboard:0.6.0 \
   --tag inkplate-dashboard:latest \
   .
+# x-release-please-end
 
 # Set up data directory
 $ cp -R dev/sample_data data/
@@ -315,14 +317,15 @@ $ uv run python -m server [--data-path <path>]
 
 # Linting and formatting
 $ uv run black server/
-
-# Version management
-$ uv run bump-my-version show-bump  # Show current version and next versions
-$ uv run bump-my-version bump patch  # Bump patch version (0.5.0 -> 0.5.1)
-$ uv run bump-my-version bump minor  # Bump minor version (0.5.0 -> 0.6.0)
-
-$ git push --follow-tags # Push changes and tags (triggers CI/CD)
 ```
+
+### Releases
+
+Releases are managed by [release-please](https://github.com/googleapis/release-please)
+based on [Conventional Commits](https://www.conventionalcommits.org/). Pushes to
+`main` keep a release pull request up to date with the next version and
+changelog. Merging it tags the release, creates a GitHub release, and builds and
+pushes the Docker image.
 
 ### Frontend
 
