@@ -87,9 +87,13 @@ const tileTitle = computed(() => {
 </template>
 
 <style scoped>
-/* A light tint, one of the lighter of the e-ink panel's 8 grey levels */
+/*
+ * Same grey as the area fill in the line chart (dark at 20% opacity on white).
+ * The Inkplate has 8 grey levels, each 32 values wide, so anything at 224 or
+ * above turns white on the panel.
+ */
 .callout {
-  background: rgb(225 225 225);
+  background: rgb(204 204 204);
 }
 .icon-solid {
   background: var(--color-dark-rgb);
