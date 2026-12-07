@@ -22,6 +22,22 @@
 - Fixed out of sync frontend lockfile breaking the Docker build.
 - Node.js 22.12 or newer is required to build the frontend.
 
+## [0.9.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.8.0...v0.9.0) (2026-12-07)
+
+
+### Features
+
+* **frontend:** add heater card ([61f2c67](https://github.com/petterhj/homeassistant-dashboard-server/commit/61f2c67845747afc232ea99b7df43a46557a8c56))
+* **frontend:** add option to hide empty message in todo list card ([ce4d145](https://github.com/petterhj/homeassistant-dashboard-server/commit/ce4d14588d5a8808fdbf04154ea0103c0ce6f3c4))
+* **frontend:** allow hiding temperature name in heater card ([68219e4](https://github.com/petterhj/homeassistant-dashboard-server/commit/68219e42b7fe69db7778d7e2bd490cb8ed8de5c8))
+* **frontend:** reduce spacing between date and event in calendar card ([774761d](https://github.com/petterhj/homeassistant-dashboard-server/commit/774761d16d3625ce47058064105b23b01b233454))
+
+
+### Bug Fixes
+
+* **frontend:** darken callout tile background for e-ink displays ([1645ee2](https://github.com/petterhj/homeassistant-dashboard-server/commit/1645ee2d1aa86cde4478b37cda08db8395f6cdd9))
+* **frontend:** reduce vertical padding in line chart ([540ad1f](https://github.com/petterhj/homeassistant-dashboard-server/commit/540ad1f21f7474b77177b7f05c43764e9b28d34e))
+
 ## [0.8.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.7.0...v0.8.0) (2026-12-07)
 
 
