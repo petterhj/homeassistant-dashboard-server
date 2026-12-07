@@ -12,10 +12,23 @@ from pydantic import (
 from .server import ServerConfig
 from .capture import CaptureFormat
 
+# Services the frontend calls through the service proxy
+DEFAULT_ALLOWED_SERVICES = ("todo.get_items", "weather.get_forecasts")
+
+ServiceName = Annotated[str, Field(pattern=r"^[a-z0-9_]+\.[a-z0-9_]+$")]
+
 
 class HomeAssistantConfig(BaseModel):
     url: AnyHttpUrl = "http://127.0.0.1:8123"
     token: SecretStr = SecretStr("")
+    # Additional services (`domain.service`) the service proxy may call
+    allowed_services: list[ServiceName] = []
+
+    def is_service_allowed(self, domain: str, service: str) -> bool:
+        return f"{domain}.{service}" in (
+            *DEFAULT_ALLOWED_SERVICES,
+            *self.allowed_services,
+        )
 
 
 class LocaleConfig(BaseModel):

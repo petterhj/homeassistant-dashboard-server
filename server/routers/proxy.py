@@ -25,7 +25,8 @@ from niquests.exceptions import ConnectionError
 
 from ..models import homeassistant
 from ..models.server import OutputFormat
-from ..dependencies import get_homeassistant_client
+from ..dependencies import get_config, get_homeassistant_client
+from ..models.config import Config
 from ..socket import socket_service_call
 from .static import templates
 
@@ -107,6 +108,7 @@ async def entity(
     target: str,
     data: str = None,
     client: HomeAssistantClient = Depends(get_homeassistant_client),
+    config: Config = Depends(get_config),
 ):
     """
     The REST API endpoint for calling services does not currently support
@@ -117,6 +119,12 @@ async def entity(
         https://github.com/zachowj/node-red-contrib-home-assistant-websocket/issues/972
         https://developers.home-assistant.io/docs/api/websocket/#calling-a-service
     """
+
+    if not config.homeassistant.is_service_allowed(domain, service):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Service `{domain}.{service}` is not allowed",
+        )
 
     try:
         timeout = 2

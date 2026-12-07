@@ -5,3 +5,4 @@ __pycache__
 screenshots/
 frontend/dist
 frontend/node_modules
+data/

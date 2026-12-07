@@ -77,6 +77,9 @@ Other runtime config, including the dashboard itself, is defined in a YAML file 
 homeassistant:
   url: !secret homeassistant_url
   token: !secret homeassistant_token
+  # Services the proxy may call, in addition to `todo.get_items` and
+  # `weather.get_forecasts` (optional)
+  allowed_services: []
 
 timezone: Europe/Oslo
 

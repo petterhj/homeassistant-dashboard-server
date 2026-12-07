@@ -17,7 +17,7 @@ ENV PORT=8000
 EXPOSE 8000
 
 # Install uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /bin/uv
 
 # Install system dependencies needed for Python packages and Playwright
 RUN apt-get update && \
