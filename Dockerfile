@@ -6,6 +6,21 @@ WORKDIR /frontend
 RUN npm ci
 RUN npm run build
 
+FROM python:3.12-slim AS build_server
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=0
+
+WORKDIR /app
+COPY ./pyproject.toml ./uv.lock /app/
+
+# Install only the dependencies; the server runs from source in /app
+RUN uv sync --frozen --no-install-project
+
 FROM python:3.12-slim AS server
 
 ARG DOCKER_TAG
@@ -14,48 +29,36 @@ ARG GID=1000
 ENV APP_VERSION=$DOCKER_TAG
 ENV HOST=0.0.0.0
 ENV PORT=8000
+ENV PATH=/app/.venv/bin:$PATH
+ENV PLAYWRIGHT_BROWSERS_PATH=/app/ms-playwright
 EXPOSE 8000
-
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /bin/uv
-
-# Install system dependencies needed for Python packages and Playwright
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        gcc \
-        libc6-dev \
-        wget \
-        ca-certificates \
-        && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user with configurable UID/GID
 RUN groupadd --gid ${GID} app && \
     useradd --uid ${UID} --gid ${GID} --create-home --shell /bin/bash app
 
-# Create app directories with proper ownership
-RUN mkdir -p /app/dist /app/data && \
-    chown -R app:app /app
+COPY --from=build_server /app/.venv /app/.venv
 
-# Copy application files and set ownership
-COPY --chown=app:app ./server /app/server
-COPY --chown=app:app ./pyproject.toml /app/
-COPY --chown=app:app ./uv.lock /app/
-COPY --from=build_frontend --chown=app:app /frontend/dist /app/dist
+# Install Chromium headless shell with its system dependencies, and wget for
+# debugging (libatomic1 is needed by the Node.js bundled with Playwright).
+# Only the data directory needs to be writable by the app user.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libatomic1 \
+        wget \
+        && \
+    playwright install --with-deps --only-shell chromium && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /app/data && \
+    chown app:app /app/data
+
+COPY ./server /app/server
+COPY --from=build_frontend /frontend/dist /app/dist
 
 WORKDIR /app
 
-# Install project dependencies as root (needed for uv sync)
-RUN uv sync --frozen
-
-# Install Playwright browsers with system dependencies as root
-RUN PLAYWRIGHT_BROWSERS_PATH=/app/ms-playwright uv run python -m playwright install --with-deps chromium && \
-    chown -R app:app /app/ms-playwright
-
-# Fix ownership of the entire app directory including virtual environment
-RUN chown -R app:app /app
-
 # Switch to non-root user for runtime
 USER app
-ENV PLAYWRIGHT_BROWSERS_PATH=/app/ms-playwright
 
-CMD ["uv", "run", "python", "-m", "server"]
+CMD ["python", "-m", "server"]
