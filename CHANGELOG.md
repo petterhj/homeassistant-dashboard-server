@@ -22,6 +22,28 @@
 - Fixed out of sync frontend lockfile breaking the Docker build.
 - Node.js 22.12 or newer is required to build the frontend.
 
+## [0.8.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.7.0...v0.8.0) (2026-12-07)
+
+
+### Features
+
+* **frontend:** add time labels to weather graph card ([5d5b9f7](https://github.com/petterhj/homeassistant-dashboard-server/commit/5d5b9f72d88d7734d7c675cb34faea799c69079f))
+* **frontend:** show empty message in todo list card ([f99edbd](https://github.com/petterhj/homeassistant-dashboard-server/commit/f99edbdaad5fe9ad3a9553f784ec0f474afc19ea))
+* **frontend:** simplify card design for e-ink displays ([90bf8a4](https://github.com/petterhj/homeassistant-dashboard-server/commit/90bf8a43cbd230a7d0cc6bda1d09e3387fffc168))
+* reload server and frontend on configuration changes ([2826ed0](https://github.com/petterhj/homeassistant-dashboard-server/commit/2826ed07c1e8c1820dd3256a695676c467f5a945))
+
+
+### Bug Fixes
+
+* **logger:** attribute intercepted log records to their caller ([788b7d2](https://github.com/petterhj/homeassistant-dashboard-server/commit/788b7d2b9e191721fa9a5c91ffa384da22f8ec7f))
+
+
+### Build System
+
+* add Docker Compose setup for local development ([b980d75](https://github.com/petterhj/homeassistant-dashboard-server/commit/b980d75b5029bd7e12efa166129c7b43ab5c7dd4))
+* **docker:** slim down image ([e630a00](https://github.com/petterhj/homeassistant-dashboard-server/commit/e630a00894566e84a68ea3969d247ed688f2f3ed))
+* sync existing files when starting compose watch ([2c9a831](https://github.com/petterhj/homeassistant-dashboard-server/commit/2c9a8315c08b91a91c1c48a86fa57972a569398e))
+
 ## [0.7.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.6.0...v0.7.0) (2026-12-07)
 
 
