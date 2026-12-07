@@ -267,7 +267,7 @@ homeassistant_token:
 - type: heater
   entity: switch.car_heater # On/off entity controlling the heater
   temperatureEntity: sensor.car_temperature # optional
-  temperatureName: Cabin # optional, defaults to "Temperature"
+  temperatureName: Cabin # optional, defaults to "Temperature", `false` to hide
 ```
 
 ##### RSS

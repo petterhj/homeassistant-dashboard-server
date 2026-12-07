@@ -23,8 +23,9 @@ const props = defineProps({
     required: false,
     default: null,
   },
+  // Label above the temperature, `false` to hide it
   temperatureName: {
-    type: String,
+    type: [String, Boolean],
     required: false,
     default: null,
   },
@@ -74,16 +75,21 @@ const temperatureValue = computed(() => {
   return isNaN(value) ? '–' : value.toFixed(1);
 });
 
-const temperatureLabel = computed(
-  () => props.temperatureName || t('heater.temperature')
-);
+const temperatureLabel = computed(() => {
+  if (props.temperatureName === false) {
+    return null;
+  }
+  return typeof props.temperatureName === 'string'
+    ? props.temperatureName
+    : t('heater.temperature');
+});
 </script>
 
 <template>
   <BaseCard v-bind="card">
     <div class="flex items-end justify-between gap-4">
       <div v-if="temperatureEntity" class="flex flex-col tabular-nums">
-        <span class="text-sm font-semibold text-light">
+        <span v-if="temperatureLabel" class="text-sm font-semibold text-light">
           {{ temperatureLabel }}
         </span>
         <div class="h-11 whitespace-nowrap">
