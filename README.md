@@ -27,7 +27,7 @@ $ docker build --tag inkplate-dashboard:latest .
 $ docker build \
   --build-arg UID=$(id -u) \
   --build-arg GID=$(id -g) \
-  --tag inkplate-dashboard:0.6.0 \
+  --tag inkplate-dashboard:0.7.0 \
   --tag inkplate-dashboard:latest \
   .
 # x-release-please-end
