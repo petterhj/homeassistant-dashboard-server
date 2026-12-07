@@ -258,6 +258,7 @@ homeassistant_token:
 ```yaml
 - type: todo-list
   entity: todo.shopping
+  emptyMessage: true (default) | false # Show a message when the list is empty
 ```
 
 ##### RSS

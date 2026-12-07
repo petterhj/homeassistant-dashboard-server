@@ -15,6 +15,11 @@ const props = defineProps({
     type: String,
     required: true,
   },
+  emptyMessage: {
+    type: Boolean,
+    required: false,
+    default: true,
+  },
 });
 
 const card = useCard(props, {
@@ -49,7 +54,7 @@ function renderItem(itemSummary) {
         <span class="text-base leading-6 font-medium" v-html="renderItem(summary)" />
       </li>
     </ul>
-    <p v-else class="text-sm font-medium text-light">
+    <p v-else-if="emptyMessage" class="text-sm font-medium text-light">
       {{ t('todo.empty') }}
     </p>
   </BaseCard>
