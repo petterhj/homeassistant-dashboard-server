@@ -54,6 +54,12 @@ const messages = {
       todo: 'Todo',
       empty: 'Nothing to do',
     },
+    heater: {
+      heater: 'Heater',
+      temperature: 'Temperature',
+      on: 'On',
+      off: 'Off',
+    },
     petcare: {
       hub: 'Hub',
       flap: 'Flap',
@@ -113,6 +119,12 @@ const messages = {
     todo: {
       todo: 'Gjøreliste',
       empty: 'Ingenting å gjøre',
+    },
+    heater: {
+      heater: 'Varmer',
+      temperature: 'Temperatur',
+      on: 'På',
+      off: 'Av',
     },
     petcare: {
       hub: 'Hub',

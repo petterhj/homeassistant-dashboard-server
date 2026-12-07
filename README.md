@@ -235,7 +235,7 @@ homeassistant_token:
   includeForecast: true (default) | false
   includeHistory: true (default) | false
   forecastType: daily | hourly (default) | twice_daily
-  annotations: [now, startOfDay, endOfDay] (default)
+  annotations: [now, startOfDay, endOfDay] (default) | <number:yval> # e.g. 0 for a freezing line
   labels: [true | false | 'min' + 'max' (default)]
   showTimeLabels: true (default) | false # Time labels below the graph ("Now", "14", "20", ...)
 ```
@@ -259,6 +259,15 @@ homeassistant_token:
 - type: todo-list
   entity: todo.shopping
   emptyMessage: true (default) | false # Show a message when the list is empty
+```
+
+##### Heater
+
+```yaml
+- type: heater
+  entity: switch.car_heater # On/off entity controlling the heater
+  temperatureEntity: sensor.car_temperature # optional
+  temperatureName: Cabin # optional, defaults to "Temperature"
 ```
 
 ##### RSS
