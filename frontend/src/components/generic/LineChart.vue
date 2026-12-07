@@ -181,8 +181,11 @@ const chartOptions = computed(() => {
   return {
     animation: false,
     grid: {
-      top: hasValueLabels.value ? 30 : 15,
-      bottom: hasValueLabels.value ? 30 : 15,
+      // Room for a value label above the max (6px distance + 20px label)
+      top: hasValueLabels.value ? 26 : 15,
+      // The x-axis label row (24px) already leaves room for a value label below
+      // the min, so no extra space is needed beneath it
+      bottom: showXAxisLabels.value ? 0 : hasValueLabels.value ? 26 : 15,
       left: sidePadding.value,
       right: sidePadding.value,
       containLabel: true,
@@ -269,6 +272,9 @@ const chartOptions = computed(() => {
         },
       },
       markPoint: {
+        // Above the series (incl. its area fill) and the annotation lines, so
+        // the labels keep their white background
+        z: Math.max(props.seriesZIndex ?? 0, 5) + 1,
         symbol: 'rect',
         symbolSize: 0,
         data: markPointsFor(s),
