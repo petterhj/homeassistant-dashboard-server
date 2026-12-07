@@ -38,18 +38,18 @@ function renderItem(itemSummary) {
 
 <template>
   <BaseCard v-bind="card">
-    <ul v-if="todos?.items?.length">
+    <ul v-if="todos?.items?.length" class="flex flex-col gap-1">
       <li
         v-for="({ summary }, index) in todos?.items"
         :key="index"
-        class="flex gap-2 mb-1 items-center"
+        class="flex gap-2 items-start"
       >
-        <span class="mdi mdi-checkbox-blank-outline text-light" />
+        <span class="mdi mdi-checkbox-blank-outline text-lg leading-6 text-light" />
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <span class="text-sm font-medium" v-html="renderItem(summary)" />
+        <span class="text-base leading-6 font-medium" v-html="renderItem(summary)" />
       </li>
     </ul>
-    <p v-else class="text-sm text-lightest text-center">
+    <p v-else class="text-sm font-medium text-light">
       {{ t('todo.empty') }}
     </p>
   </BaseCard>

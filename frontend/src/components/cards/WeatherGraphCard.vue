@@ -51,6 +51,11 @@ const props = defineProps({
     required: false,
     default: () => ['now', 'startOfDay', 'endOfDay'],
   },
+  labels: {
+    type: [Boolean, Array],
+    required: false,
+    default: () => ['min', 'max'],
+  },
   showTimeLabels: {
     type: Boolean,
     required: false,
@@ -147,6 +152,8 @@ const chartProps = computed(() => {
     yAxis: false,
     yAxisScale: yAxisScale.value,
     yValueFormatter: (val) => (unit ? `${val}${unit}` : val),
+    labels: props.labels,
+    lineSymbols: false,
     annotations: parseAnnotations(props.annotations, chartData.value),
     seriesZIndex: 6,
   };

@@ -13,9 +13,13 @@ defineProps({
 </script>
 
 <template>
-  <h1 v-if="title" class="text-md text-light font-bold uppercase">
-    <span v-if="icon" class="mdi text-light mr-1" :class="['mdi-' + icon]" />
-    {{ title }}
-  </h1>
-  <hr>
+  <header
+    v-if="title"
+    class="flex items-center gap-2 pb-1 mb-3 border-b-2 border-dark"
+  >
+    <span v-if="icon" class="mdi text-lg leading-6" :class="['mdi-' + icon]" />
+    <h1 class="text-sm leading-6 font-bold uppercase tracking-wider">
+      {{ title }}
+    </h1>
+  </header>
 </template>

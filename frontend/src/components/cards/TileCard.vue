@@ -23,6 +23,13 @@ const props = defineProps({
     required: false,
     default: 'lightning-bolt',
   },
+  // `callout`: outlined box with a solid icon, to make the tile stand out
+  variant: {
+    type: String,
+    required: false,
+    default: 'plain',
+    validator: (value) => ['plain', 'callout'].includes(value),
+  },
 });
 
 const card = useCard(props);
@@ -45,36 +52,47 @@ const tileTitle = computed(() => {
 
 <template>
   <BaseCard v-bind="card">
-    <div class="flex items-center gap-4">
-      <div>
-        <div
-          class="
-            flex items-center justify-center
-            bg-lightest rounded-full
-            w-10 h-10
-          "
-        >
-          <span class="mdi text-dark text-2xl" :class="`mdi-${icon}`" />
-        </div>
+    <div
+      :class="[
+        'flex items-center gap-3',
+        { 'callout px-3 py-2.5 rounded-xl border-2 border-dark': variant === 'callout' },
+      ]"
+    >
+      <div
+        :class="[
+          'flex shrink-0 items-center justify-center rounded-full w-10 h-10',
+          variant === 'callout' ? 'icon-solid' : 'bg-lightest',
+        ]"
+      >
+        <span class="mdi text-2xl" :class="`mdi-${icon}`" />
       </div>
 
-      <div class="flex flex-col flex-1">
+      <div class="flex flex-col flex-1 min-w-0">
         <div v-if="tileTitle" class="text-lg leading-5 font-semibold">
           {{ tileTitle }}
         </div>
-        <div
+        <span
           :class="[
-            'flex',
-            'justify-between',
-            'font-medium',
-            title === false ? 'text-md' : 'text-sm',
+            'leading-snug',
+            variant === 'callout'
+              ? 'text-base font-semibold'
+              : ['font-medium text-light', title === false ? 'text-base' : 'text-sm'],
           ]"
         >
-          <span class="text-light">
-            {{ entity.state }}
-          </span>
-        </div>
+          {{ entity.state }}
+        </span>
       </div>
     </div>
   </BaseCard>
 </template>
+
+<style scoped>
+/* A light tint, one of the lighter of the e-ink panel's 8 grey levels */
+.callout {
+  background: rgb(225 225 225);
+}
+.icon-solid {
+  background: var(--color-dark-rgb);
+  color: white;
+}
+</style>

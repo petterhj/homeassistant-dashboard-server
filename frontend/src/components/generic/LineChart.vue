@@ -116,20 +116,47 @@ const props = defineProps({
 
 defineEmits(['finished']);
 
-const markPointData = computed(() => {
-  const data = [];
-  if (props.labels?.length) {
-    if (props.labels.includes('min')) {
-      data.push({ type: 'min' });
-    }
-    if (props.labels.includes('max')) {
-      data.push({ type: 'max' });
-    }
+// Min and max labels, within the visible part of the x-axis only
+const markPointsFor = (series) => {
+  if (!Array.isArray(props.labels) || !props.labels.length) {
+    return [];
   }
-  return data;
-});
+  const { min, max } = props.xAxisScale || {};
+  const visible = series.filter(
+    ([x, y]) =>
+      y != null && !isNaN(y) && (min == null || x >= min) && (max == null || x <= max)
+  );
+  if (!visible.length) {
+    return [];
+  }
+
+  const points = [];
+  // Labels go beside the point, below the minimum and above the maximum
+  const addPoint = ([x, y], position) => {
+    if (!points.some(({ coord }) => coord[0] === x && coord[1] === y)) {
+      points.push({ coord: [x, y], value: y, label: { position, distance: 6 } });
+    }
+  };
+  if (props.labels.includes('min')) {
+    addPoint(visible.reduce((a, b) => (b[1] < a[1] ? b : a)), 'bottom');
+  }
+  if (props.labels.includes('max')) {
+    addPoint(visible.reduce((a, b) => (b[1] > a[1] ? b : a)), 'top');
+  }
+  return points;
+};
 
 const showXAxisLabels = computed(() => props.xAxisLabels ?? props.xAxis);
+
+const hasValueLabels = computed(() => props.labels === true || props.labels?.length > 0);
+
+// Room for value labels at the chart edges when there is no y-axis to hold them
+const sidePadding = computed(() => {
+  if (props.yAxis) {
+    return 15;
+  }
+  return hasValueLabels.value ? 20 : 0;
+});
 
 const xLabelFormatter = computed(() => {
   if (typeof props.xFormat === 'function') {
@@ -154,10 +181,10 @@ const chartOptions = computed(() => {
   return {
     animation: false,
     grid: {
-      top: 15,
-      bottom: 15,
-      left: props.yAxis ? 15 : 0,
-      right: props.yAxis ? 15 : 0,
+      top: hasValueLabels.value ? 30 : 15,
+      bottom: hasValueLabels.value ? 30 : 15,
+      left: sidePadding.value,
+      right: sidePadding.value,
       containLabel: true,
     },
     tooltip: {
@@ -217,10 +244,10 @@ const chartOptions = computed(() => {
       showSymbol: true,
       symbolSize: props.lineSymbols ? 6 : 0,
       color: cssvar('--color-dark-rgb'),
-      areaStyle: { opacity: 0.25 },
+      areaStyle: { opacity: 0.2, origin: 'start' },
       z: props.seriesZIndex,
       emphasis: { disabled: true },
-      lineStyle: { width: 4 },
+      lineStyle: { width: 3 },
       label: {
         show: props.labels === true,
         formatter: ({ data }) => {
@@ -244,7 +271,7 @@ const chartOptions = computed(() => {
       markPoint: {
         symbol: 'rect',
         symbolSize: 0,
-        data: markPointData.value,
+        data: markPointsFor(s),
         label: {
           show: true,
           formatter: ({ value }) => {

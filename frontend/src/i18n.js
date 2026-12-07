@@ -18,6 +18,9 @@ const messages = {
       now: 'Now',
       ago: 'ago',
       today: 'Today',
+      tomorrow: 'Tomorrow',
+      hoursShort: 'h',
+      minutesShort: 'min',
     },
     weather: {
       forecast: 'Forecast',
@@ -45,6 +48,7 @@ const messages = {
       dawn: 'Dawn',
       dusk: 'Dusk',
       solarNoon: 'Solar noon',
+      dayLength: 'Daylight',
     },
     todo: {
       todo: 'Todo',
@@ -74,6 +78,9 @@ const messages = {
       now: 'Nå',
       ago: 'siden',
       today: 'I dag',
+      tomorrow: 'I morgen',
+      hoursShort: 't',
+      minutesShort: 'min',
     },
     weather: {
       forecast: 'Værvarsel',
@@ -101,6 +108,7 @@ const messages = {
       dawn: 'Gryning',
       dusk: 'Skumring',
       solarNoon: 'Middag',
+      dayLength: 'Dagslys',
     },
     todo: {
       todo: 'Gjøreliste',

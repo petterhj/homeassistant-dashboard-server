@@ -125,18 +125,19 @@ const getSecondaryInfo = (entityConfig) => {
   }
 };
 
+// Value and unit apart, so the unit can be set smaller than the value
 const getValue = (entityConfig) => {
   const stateData = states[entityConfig.entity];
 
   if (entityConfig.attribute && stateData?.attributes) {
     const attrValue = stateData?.attributes[entityConfig.attribute];
-    if (attrValue) {
-      return entityConfig.unit ? `${attrValue} ${entityConfig.unit}` : attrValue;
-    }
-    return '?';
+    return {
+      value: attrValue ?? '?',
+      unit: attrValue != null ? entityConfig.unit : null,
+    };
   }
 
-  const stateClass = states[entityConfig.entity]?.attributes?.state_class;
+  const stateClass = stateData?.attributes?.state_class;
 
   let state = stateData.state;
 
@@ -151,15 +152,41 @@ const getValue = (entityConfig) => {
     state = state.charAt(0).toUpperCase() + state.slice(1);
   }
 
-  const unitOfMeasurement = entityConfig.unit
-    ? entityConfig.unit
-    : stateData?.attributes?.unit_of_measurement;
-
-  return unitOfMeasurement ? `${state} ${unitOfMeasurement}` : state;
+  return {
+    value: state,
+    unit: entityConfig.unit || stateData?.attributes?.unit_of_measurement,
+  };
 };
 
+const presentEntities = computed(() =>
+  entitiesConfig.value.filter((entityConfig) => entityConfig.entity in states)
+);
+
 const getGroupEntities = (groupConfig) => {
-  return props.entities.filter((entity) => entity.group === groupConfig.id);
+  return presentEntities.value.filter((entity) => entity.group === groupConfig.id);
+};
+
+// Grouped display: one column per name (e.g. a room), one row per group
+const groupColumns = computed(() => {
+  const names = props.groups
+    .flatMap((groupConfig) => getGroupEntities(groupConfig))
+    .map((entityConfig) => getName(entityConfig));
+  return [...new Set(names)];
+});
+
+const getGroupCell = (groupConfig, name) => {
+  return getGroupEntities(groupConfig)
+    .find((entityConfig) => getName(entityConfig) === name);
+};
+
+// The first group is shown large (e.g. temperature), the others below it
+const primaryGroup = computed(() => props.groups[0]);
+const secondaryGroups = computed(() => props.groups.slice(1));
+
+const isHighlighted = (groupConfig, entityConfig) => {
+  const threshold = groupConfig.highlightAbove;
+  const value = parseFloat(getValue(entityConfig).value);
+  return threshold != null && !isNaN(value) && value > threshold;
 };
 </script>
 
@@ -167,102 +194,127 @@ const getGroupEntities = (groupConfig) => {
   <BaseCard v-bind="card">
     <template v-if="display === 'list'">
       <div class="flex flex-col gap-2">
-        <template
-          v-for="(entityConfig, index) in entitiesConfig"
+        <div
+          v-for="(entityConfig, index) in presentEntities"
           :key="`${entityConfig.entity}_${index}`"
+          class="flex gap-3 items-center"
         >
-          <div
-            v-if="entityConfig.entity in states"
-            class="flex gap-3 items-center text-sm"
-          >
-            <span>
-              <span class="mdi text-light text-lg" :class="getIcon(entityConfig)" />
+          <span class="mdi text-light text-xl leading-6" :class="getIcon(entityConfig)" />
+          <span class="flex flex-col">
+            <span class="text-base leading-6 font-medium">
+              {{ getName(entityConfig) }}
             </span>
-            <span class="flex flex-col">
-              <span class="font-medium">
-                {{ getName(entityConfig) }}
-              </span>
-              <span class="text-sm text-light">
-                {{ getSecondaryInfo(entityConfig) }}
-              </span>
+            <span v-if="getSecondaryInfo(entityConfig)" class="text-sm text-light">
+              {{ getSecondaryInfo(entityConfig) }}
             </span>
-            <span class="grow text-right font-semibold">
-              {{ getValue(entityConfig) }}
-            </span>
-          </div>
-        </template>
+          </span>
+          <span class="grow text-right tabular-nums whitespace-nowrap">
+            <span class="text-lg font-bold">{{ getValue(entityConfig).value }}</span>
+            <span
+              v-if="getValue(entityConfig).unit"
+              class="ml-1 text-sm font-medium text-light"
+            >{{ getValue(entityConfig).unit }}</span>
+          </span>
+        </div>
       </div>
     </template>
 
     <template v-else-if="display === 'grid'">
-      <div :class="['grid', `grid-cols-${columns}`, 'gap-4']">
-        <template
-          v-for="(entityConfig, index) in entities"
+      <div :class="['grid', `grid-cols-${columns}`, 'gap-x-4 gap-y-3']">
+        <div
+          v-for="(entityConfig, index) in presentEntities"
           :key="`${entityConfig.entity}_${index}`"
+          :style="[query?.debug === 'true' ? { background: '#CCC' } : null]"
         >
-          <div
-            v-if="entityConfig.entity in states"
-            class="inline p-0"
-            :style="[query?.debug === 'true' ? { background: '#CCC' } : null]"
-          >
-            <div class="leading-4 opacity-100 text-sm font-medium">
-              <span class="mdi text-light mr-1" :class="getIcon(entityConfig)" />
-              <span class="text-light">{{ getName(entityConfig) }}</span>
-            </div>
-            <div class="px-1 text-lg font-semibold">
-              {{ getValue(entityConfig) }}
-            </div>
-            <div class="leading-4 px-1 text-sm text-light opacity-100">
-              {{ getSecondaryInfo(entityConfig) }}
-            </div>
+          <div class="text-sm font-medium text-light">
+            {{ getName(entityConfig) }}
           </div>
-        </template>
+          <div class="tabular-nums whitespace-nowrap">
+            <span class="text-3xl font-bold tracking-tight">
+              {{ getValue(entityConfig).value }}
+            </span>
+            <span
+              v-if="getValue(entityConfig).unit"
+              class="ml-1 text-base font-medium text-light"
+            >{{ getValue(entityConfig).unit }}</span>
+          </div>
+          <div v-if="getSecondaryInfo(entityConfig)" class="text-sm text-light">
+            {{ getSecondaryInfo(entityConfig) }}
+          </div>
+        </div>
       </div>
     </template>
 
     <template v-else-if="display === 'grouped' && groups.length">
-      <div class="flex flex-col gap-2">
-        <template
-          v-for="(groupConfig, index) in groups"
-          :key="`group_${index}`"
+      <div
+        class="grid tabular-nums"
+        :style="{ gridTemplateColumns: `repeat(${groupColumns.length}, minmax(0, 1fr))` }"
+      >
+        <div
+          v-for="(name, columnIndex) in groupColumns"
+          :key="name"
+          :class="[
+            'flex flex-col',
+            columnIndex === 0 ? 'pr-3' : 'px-3 border-l-2 border-lightest',
+          ]"
         >
-          <div class="flex gap-3 items-center text-sm">
-            <span>
+          <span class="text-sm font-semibold text-light truncate">
+            {{ name }}
+          </span>
+
+          <!-- Primary value -->
+          <div class="h-11 whitespace-nowrap">
+            <template v-if="getGroupCell(primaryGroup, name)">
+              <span class="text-4xl font-bold tracking-tight">
+                {{ getValue(getGroupCell(primaryGroup, name)).value }}
+              </span>
+              <span
+                v-if="getValue(getGroupCell(primaryGroup, name)).unit === '°C'"
+                class="text-3xl font-bold"
+              >°</span>
+              <span
+                v-else-if="getValue(getGroupCell(primaryGroup, name)).unit"
+                class="ml-0.5 text-base font-medium text-light"
+              >{{ getValue(getGroupCell(primaryGroup, name)).unit }}</span>
+            </template>
+          </div>
+
+          <!-- Secondary values, one row per group, aligned across rooms -->
+          <div
+            v-for="groupConfig in secondaryGroups"
+            :key="groupConfig.id"
+            class="h-7 flex items-center gap-1 whitespace-nowrap"
+          >
+            <template v-if="getGroupCell(groupConfig, name)">
               <span
                 v-if="groupConfig.icon"
-                class="mdi text-light text-xl"
+                class="mdi text-lg leading-6 text-light"
                 :class="`mdi-${groupConfig.icon}`"
               />
-            </span>
-            <span v-if="groupConfig.title" class="flex flex-col">
-              <span class="font-medium">
-                {{ groupConfig.title }}
-              </span>
-            </span>
-            <div class="grow flex gap-4 justify-end">
-              <template
-                v-for="(entityConfig, entityIndex) in getGroupEntities(groupConfig)"
-                :key="`${index}_${entityConfig.entity}_${entityIndex}`"
+              <span
+                :class="[
+                  'text-base leading-6',
+                  isHighlighted(groupConfig, getGroupCell(groupConfig, name))
+                    ? 'highlight px-1.5 rounded font-bold'
+                    : 'font-semibold',
+                ]"
               >
-                <div
-                  v-if="entityConfig.entity in states"
-                  class="d-stat inline p-0 w-fit text-center"
-                >
-                  <div
-                    v-if="getName(entityConfig)"
-                    class="d-stat-title leading-4 opacity-100 text-sm font-medium"
-                  >
-                    <span class="text-light">{{ getName(entityConfig) }}</span>
-                  </div>
-                  <div class="d-stat-value px-1 text-lg font-semibold">
-                    {{ getValue(entityConfig) }}
-                  </div>
-                </div>
-              </template>
-            </div>
+                {{ getValue(getGroupCell(groupConfig, name)).value }}
+                <span class="text-xs font-medium">
+                  {{ getValue(getGroupCell(groupConfig, name)).unit }}
+                </span>
+              </span>
+            </template>
           </div>
-        </template>
+        </div>
       </div>
     </template>
   </BaseCard>
 </template>
+
+<style scoped>
+.highlight {
+  background: var(--color-dark-rgb);
+  color: white;
+}
+</style>

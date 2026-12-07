@@ -47,15 +47,17 @@ export function parseAnnotations(annotations, data) {
 
 export const DEFAULT_LABEL_STYLE = {
   position: 'inside',
-  height: 22,
-  color: cssvar('--color-white-rgb'),
+  height: 20,
+  color: cssvar('--color-dark-rgb'),
   fontFamily: 'Roboto',
-  fontWeight: 'bolder',
+  fontWeight: 'bold',
   fontSize: 13,
-  lineHeight: 20,
+  lineHeight: 18,
   align: 'center',
   verticalAlign: 'middle',
-  backgroundColor: cssvar('--color-lighter-rgb'),
-  padding: [0, 6, 0, 6],
+  backgroundColor: cssvar('--color-white-rgb'),
+  borderColor: cssvar('--color-dark-rgb'),
+  borderWidth: 1.5,
+  padding: [0, 5, 0, 5],
   borderRadius: 4,
 };

@@ -1,11 +1,13 @@
 <script setup>
 import { computed } from 'vue';
 import {
+  differenceInCalendarDays,
   differenceInSeconds,
   format,
   isBefore,
-  isThisWeek,
+  isSameDay,
   isToday,
+  isTomorrow,
   parseISO,
   subHours,
 } from 'date-fns';
@@ -38,30 +40,33 @@ const card = useCard(props, {
   icon: 'calendar-blank-outline',
 });
 
-const eventDateTime = (event) => {
-  // Date format
-  const { start, end } = event;
+const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1);
 
-  let dateFormat = format(start, 'EEEEEE. d/M');
-  let startTime = format(start, 'HH:mm');
-  let endTime = end ? format(end, 'HH:mm') : null;
+const isAllDay = ({ start, end }) => differenceInSeconds(end, start) === 86400;
+const isMultiDay = ({ start, end }) =>
+  !isAllDay({ start, end }) &&
+  format(start, 'HH:mm') === '00:00' &&
+  format(end, 'HH:mm') === '00:00';
 
+const eventDate = ({ start }) => {
   if (isToday(start)) {
-    dateFormat = t('datetime.today');
-  } else if (isThisWeek(start)) {
-    dateFormat = format(start, 'iii.');
+    return t('datetime.today');
+  } else if (isTomorrow(start)) {
+    return t('datetime.tomorrow');
+  } else if (differenceInCalendarDays(start, new Date()) < 7) {
+    return capitalize(format(start, 'EEEE'));
   }
-  dateFormat = dateFormat.charAt(0).toUpperCase() + dateFormat.slice(1);
+  return capitalize(format(start, 'EEEEEE. d/M'));
+};
 
-  if (differenceInSeconds(end, start) === 86400) {
-    // All-day event
-    return dateFormat;
-  } else if (startTime === '00:00' && endTime === '00:00') {
-    // Multi-day event
-    return `${dateFormat} - ${format(subHours(end, 5), 'iii. d/M')}`;
+const eventTime = (event) => {
+  const { start, end } = event;
+  if (isAllDay(event)) {
+    return null;
+  } else if (isMultiDay(event)) {
+    return `– ${format(subHours(end, 5), 'EEEEEE. d/M')}`;
   }
-
-  return dateFormat + ', ' + startTime + (endTime ? `-${endTime}` : '');
+  return format(start, 'HH:mm') + (end ? `–${format(end, 'HH:mm')}` : '');
 };
 
 const sortedEvents = computed(() => {
@@ -81,7 +86,12 @@ const sortedEvents = computed(() => {
       return true;
     })
     .sort((a, b) => a.start - b.start)
-    .slice(0, props.limit);
+    .slice(0, props.limit)
+    .map((e, index, list) => ({
+      ...e,
+      // Show the date on the first event of each day only
+      showDate: index === 0 || !isSameDay(list[index - 1].start, e.start),
+    }));
 });
 
 function eventIcon(event) {
@@ -116,32 +126,44 @@ function showCalendarName(event) {
 
 <template>
   <BaseCard v-bind="card">
-    <ul>
+    <ul class="flex flex-col">
       <li
         v-for="(event, index) in sortedEvents"
         :key="index"
-        class="flex gap-2 mb-1"
+        :class="['flex gap-3', index === 0 ? '' : event.showDate ? 'mt-2.5' : 'mt-1']"
       >
-        <span
-          v-if="eventIcon(event)"
-          :class="['mdi', `mdi-${eventIcon(event)}`, 'text-light']"
-        />
-        <div class="flex flex-col gap-0.25 w-full">
-          <div class="flex justify-between font-medium">
-            <span class="text-sm">{{ event.summary }}</span>
-            <span class="text-xs text-light whitespace-nowrap">
-              {{ eventDateTime(event) }}
+        <div class="w-20 shrink-0 text-sm leading-6 font-bold">
+          <span
+            v-if="event.showDate"
+            :class="{ 'today -ml-1.5 px-1.5 py-0.5 rounded': isToday(event.start) }"
+          >
+            {{ eventDate(event) }}
+          </span>
+        </div>
+
+        <div class="flex flex-col flex-1 min-w-0">
+          <div class="flex items-baseline gap-2">
+            <span
+              v-if="eventIcon(event)"
+              :class="['mdi', `mdi-${eventIcon(event)}`, 'text-light']"
+            />
+            <span class="text-base leading-6 font-medium line-clamp-2">
+              {{ event.summary }}
             </span>
           </div>
           <span
-            v-if="showCalendarName(event)"
-            class="mt-1 text-xs text-lighter line-clamp-1"
+            v-if="eventTime(event) || showCalendarName(event)"
+            class="pl-6 text-sm font-medium text-light line-clamp-1 tabular-nums"
           >
-            {{ event.calendar_name }}
+            {{
+              [eventTime(event), showCalendarName(event) ? event.calendar_name : null]
+                .filter(Boolean)
+                .join(' · ')
+            }}
           </span>
           <p
             v-if="showDescription(event)"
-            class="mt-1 text-xs text-light line-clamp-2"
+            class="pl-6 text-sm text-light line-clamp-2"
           >
             {{ event.description }}
           </p>
@@ -150,3 +172,10 @@ function showCalendarName(event) {
     </ul>
   </BaseCard>
 </template>
+
+<style scoped>
+.today {
+  background: var(--color-dark-rgb);
+  color: white;
+}
+</style>

@@ -157,6 +157,7 @@ homeassistant_token:
   entity: sun.sun
   title: null (default, uses friendly name or id) | false
   icon: flag # defaults to lightning bolt
+  variant: plain (default) | callout # callout: outlined, tinted box that stands out
 ```
 
 ##### Entities
@@ -179,10 +180,13 @@ homeassistant_token:
     - entity: sun.sun
       secondaryInfo: attribute.next_dawn
   # ...
-  groups: # optional
+  groups: # optional, for `grouped`: one column per name, first group shown large
     - id: temp
       title: Temperatures
       icon: thermometer
+    - id: co2
+      icon: molecule-co2
+      highlightAbove: 1000 # optional, values above are highlighted
   entities:
     - entity: climate.heater
       group: temp
@@ -232,6 +236,7 @@ homeassistant_token:
   includeHistory: true (default) | false
   forecastType: daily | hourly (default) | twice_daily
   annotations: [now, startOfDay, endOfDay] (default)
+  labels: [true | false | 'min' + 'max' (default)]
   showTimeLabels: true (default) | false # Time labels below the graph ("Now", "14", "20", ...)
 ```
 

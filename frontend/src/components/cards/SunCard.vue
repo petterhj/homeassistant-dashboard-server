@@ -1,7 +1,5 @@
 <script setup>
-// (Un)shamefully lifted from Home assistant Sun card:
-//  https://github.com/AitorDB/home-assistant-sun-card/
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { format, parseISO } from 'date-fns';
 import { useI18n } from 'vue-i18n';
 import { useHomeAssistant } from '@/stores/homeassistant';
@@ -26,237 +24,109 @@ const card = useCard(props, {
   title: t('sun.sun'),
   icon: entity?.state === 'below_horizon' ? 'weather-night' : 'white-balance-sunny',
 });
-const sunLine = ref(null);
 
-const EVENT_X_POSITIONS = {
-  dayStart: 5,
-  sunrise: 101,
-  sunset: 449,
-  dayEnd: 545,
-};
-const HORIZON_Y = 108;
-const SUN_RADIUS = 17;
+const MINUTES_PER_DAY = 24 * 60;
 
-const generateId = () => {
-  return Math.random().toString(36).replace('0.', '');
+const minutesOfDay = (date) => date.getHours() * 60 + date.getMinutes();
+const percentOfDay = (minutes) => (100 * minutes) / MINUTES_PER_DAY;
+
+// The `next_*` attributes may be today's or tomorrow's events; only the time
+// of day is used, which is close enough from one day to the next.
+const parseTime = (attribute) => {
+  const value = entity?.attributes?.[attribute];
+  return value ? parseISO(value) : null;
 };
 
-const convertDateToMinutesSinceDayStarted = (date) => {
-  return date.getHours() * 60 + date.getMinutes();
-};
-
-const ids = {
-  sun: generateId(),
-  dawn: generateId(),
-  day: generateId(),
-  dusk: generateId(),
-};
-
-const sunData = computed(() => {
-  if (!entity || !sunLine.value) {
+const sun = computed(() => {
+  const sunrise = parseTime('next_rising');
+  const sunset = parseTime('next_setting');
+  if (!sunrise || !sunset) {
     return null;
   }
-  const sunrise = new Date(entity.attributes.next_rising);
-  const sunset = new Date(entity.attributes.next_setting);
-  const eventsAt = {
-    dayStart: 0,
-    sunrise: convertDateToMinutesSinceDayStarted(sunrise),
-    sunset: convertDateToMinutesSinceDayStarted(sunset),
-    dayEnd: 23 * 60 + 59,
+  const dawn = parseTime('next_dawn') ?? sunrise;
+  const dusk = parseTime('next_dusk') ?? sunset;
+
+  const segment = (start, end) => {
+    const from = minutesOfDay(start);
+    let to = minutesOfDay(end);
+    if (to < from) {
+      to += MINUTES_PER_DAY;
+    }
+    return {
+      left: `${percentOfDay(from)}%`,
+      width: `${percentOfDay(to - from)}%`,
+    };
   };
-  const now = new Date();
-  const minutesSinceTodayStarted = convertDateToMinutesSinceDayStarted(now);
 
-  // Dawn section position [0 - 105]
-  const dawnSectionPosition =
-    (Math.min(minutesSinceTodayStarted, eventsAt.sunrise) * 105) / eventsAt.sunrise;
-
-  // Day section position [106 - 499]
-  const minutesSinceDayStarted = Math.max(minutesSinceTodayStarted - eventsAt.sunrise, 0);
-  const daySectionPosition =
-    (Math.min(minutesSinceDayStarted, eventsAt.sunset - eventsAt.sunrise) * (499 - 106)) /
-    (eventsAt.sunset - eventsAt.sunrise);
-
-  // Dusk section position [500 - 605]
-  const minutesSinceDuskStarted = Math.max(minutesSinceTodayStarted - eventsAt.sunset, 0);
-  const duskSectionPosition =
-    (minutesSinceDuskStarted * (605 - 500)) / (eventsAt.dayEnd - eventsAt.sunset);
-
-  const position = dawnSectionPosition + daySectionPosition + duskSectionPosition;
-  const sunPosition = sunLine.value.getPointAtLength(position);
-
-  const dawnProgressPercent =
-    (100 * (sunPosition.x - EVENT_X_POSITIONS.dayStart)) /
-    (EVENT_X_POSITIONS.sunrise - EVENT_X_POSITIONS.dayStart);
-  const dayProgressPercent =
-    (100 * (sunPosition.x - EVENT_X_POSITIONS.sunrise)) /
-    (EVENT_X_POSITIONS.sunset - EVENT_X_POSITIONS.sunrise);
-  const duskProgressPercent =
-    (100 * (sunPosition.x - EVENT_X_POSITIONS.sunset)) /
-    (EVENT_X_POSITIONS.dayEnd - EVENT_X_POSITIONS.sunset);
-
-  const sunYTop = sunPosition.y - SUN_RADIUS;
-  const yOver = HORIZON_Y - sunYTop;
-  let sunPercentOverHorizon = 0;
-  if (yOver > 0) {
-    sunPercentOverHorizon = Math.min((100 * yOver) / (2 * SUN_RADIUS), 100);
+  let dayLength = minutesOfDay(sunset) - minutesOfDay(sunrise);
+  if (dayLength < 0) {
+    dayLength += MINUTES_PER_DAY;
   }
 
   return {
-    dawnProgressPercent,
-    dayProgressPercent,
-    duskProgressPercent,
-    sunPercentOverHorizon,
-    sunPosition: { x: sunPosition.x, y: sunPosition.y },
-    times: {
-      dawn: parseISO(entity.attributes.next_dawn),
-      dusk: parseISO(entity.attributes.next_dusk),
-      noon: parseISO(entity.attributes.next_noon),
-      sunrise: parseISO(entity.attributes.next_rising),
-      sunset: parseISO(entity.attributes.next_setting),
-    },
+    sunrise: format(sunrise, 'HH:mm'),
+    sunset: format(sunset, 'HH:mm'),
+    dayLength: [
+      Math.floor(dayLength / 60),
+      t('datetime.hoursShort'),
+      dayLength % 60,
+      t('datetime.minutesShort'),
+    ].join(' '),
+    twilight: segment(dawn, dusk),
+    day: segment(sunrise, sunset),
+    now: `${percentOfDay(minutesOfDay(new Date()))}%`,
   };
 });
+
+const HOUR_TICKS = [6, 12, 18];
 </script>
 
 <template>
   <BaseCard v-bind="card">
-    <div class="flex flex-col gap-2 text-sm">
-      <div v-if="sunData" class="flex justify-between px-6">
-        <div class="text-center">
-          <span class="block font-medium">{{ t('sun.sunrise') }}</span>
-          {{ format(sunData.times.sunrise, 'HH:mm') }}
+    <div v-if="sun" class="flex flex-col gap-1.5">
+      <div class="flex items-end justify-between">
+        <div class="flex items-center gap-1.5">
+          <span class="mdi mdi-weather-sunset-up text-xl leading-6" />
+          <span class="text-lg leading-6 font-bold tabular-nums">{{ sun.sunrise }}</span>
         </div>
-        <div class="text-center">
-          <span class="block font-medium">{{ t('sun.sunset') }}</span>
-          {{ format(sunData.times.sunset, 'HH:mm') }}
+        <div class="text-sm font-medium text-light">
+          {{ t('sun.dayLength') }} {{ sun.dayLength }}
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-lg leading-6 font-bold tabular-nums">{{ sun.sunset }}</span>
+          <span class="mdi mdi-weather-sunset-down text-xl leading-6" />
         </div>
       </div>
-      <div class="-mt-12">
-        <svg viewBox="0 0 550 150" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient :id="ids.sun" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" style="stop-color: #333333; stop-opacity: 1" />
-              <stop
-                :offset="`${sunData?.sunPercentOverHorizon ?? 0}%`"
-                style="stop-color: #333333; stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.sunPercentOverHorizon ?? 0}%`"
-                style="stop-color: rgb(0, 0, 0, 0); stop-opacity: 1"
-              />
-            </linearGradient>
 
-            <linearGradient :id="ids.dawn" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop
-                offset="0%"
-                style="stop-color: var(--color-lighter); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.dawnProgressPercent ?? 0}%`"
-                style="stop-color: var(--color-lighter); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.dawnProgressPercent ?? 0}%`"
-                style="stop-color: rgb(0, 0, 0, 0); stop-opacity: 1"
-              />
-            </linearGradient>
-
-            <linearGradient
-              :id="ids.day"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <stop
-                offset="0%"
-                style="stop-color: var(--color-lightest); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.dayProgressPercent ?? 0}%`"
-                style="stop-color: var(--color-lightest); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.dayProgressPercent ?? 0}%`"
-                style="stop-color: rgb(0, 0, 0, 0); stop-opacity: 1"
-              />
-            </linearGradient>
-
-            <linearGradient :id="ids.dusk" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop
-                offset="0%"
-                style="stop-color: var(--color-lighter); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.duskProgressPercent ?? 0}%`"
-                style="stop-color: var(--color-lighter); stop-opacity: 1"
-              />
-              <stop
-                :offset="`${sunData?.duskProgressPercent ?? 0}%`"
-                style="stop-color: rgb(0, 0, 0, 0); stop-opacity: 1"
-              />
-            </linearGradient>
-          </defs>
-          <path
-            ref="sunLine"
-            class="sun-card-sun-line"
-            d="
-              M5,146 C29,153 73,128 101,108 C276,-29
-              342,23 449,108 C473,123 509,150 545,146
-            "
-            fill="none"
-            stroke="#DFDFDF"
-            shape-rendering="geometricPrecision"
-          />
-          <path
-            d="M5,146 C29,153 73,128 101,108 L 5 108"
-            :fill="`url(#${ids.dawn})`"
-            :opacity="sunData?.dawnProgressPercent ? 1 : 0"
-            :stroke="`url(#${ids.dawn})`"
-            shape-rendering="geometricPrecision"
-          />
-          <path
-            d="M101,108 C276,-29 342,23 449,108 L 104,108"
-            :fill="`url(#${ids.day})`"
-            :opacity="sunData?.dayProgressPercent ? 1 : 0"
-            :stroke="`url(#${ids.day})`"
-            shape-rendering="geometricPrecision"
-          />
-          <path
-            d="M449,108 C473,123 509,150 545,146 L 545 108"
-            :fill="`url(#${ids.dusk})`"
-            :opacity="sunData?.duskProgressPercent ? 1 : 0"
-            :stroke="`url(#${ids.dusk})`"
-            shape-rendering="geometricPrecision"
-          />
-          <line x1="5" y1="108" x2="545" y2="108" stroke="#333333" />
-          <!-- <line x1="101" y1="25" x2="101" y2="100" stroke="#333333" /> -->
-          <!-- <line x1="449" y1="25" x2="449" y2="100" stroke="#333333" /> -->
-          <circle
-            :cx="`${sunData?.sunPosition.x ?? 0}`"
-            :cy="`${sunData?.sunPosition.y ?? 0}`"
-            r="17"
-            :opacity="sunData?.sunPercentOverHorizon ? 1 : 0"
-            stroke="none"
-            :fill="`url(#${ids.sun})`"
-            shape-rendering="geometricPrecision"
-          />
-        </svg>
+      <!-- Night (grey), twilight (light grey) and daylight (white) over 24 hours -->
+      <div class="relative">
+        <div
+          class="
+            relative h-4 overflow-hidden
+            rounded-full border-2 border-dark bg-lighter
+          "
+        >
+          <div class="absolute inset-y-0 bg-lightest" :style="sun.twilight" />
+          <div class="absolute inset-y-0 bg-[white]" :style="sun.day" />
+        </div>
+        <div
+          class="
+            absolute -top-1 -bottom-1 w-1 -ml-0.5
+            rounded-full bg-dark outline-2 outline-[white]
+          "
+          :style="{ left: sun.now }"
+        />
       </div>
-      <div v-if="sunData" class="flex justify-between px-4">
-        <div class="text-center">
-          <span class="block font-medium">{{ t('sun.dawn') }}</span>
-          {{ format(sunData.times.dawn, 'HH:mm') }}
-        </div>
-        <div class="text-center">
-          <span class="block font-medium">{{ t('sun.solarNoon') }}</span>
-          {{ format(sunData.times.noon, 'HH:mm') }}
-        </div>
-        <div class="text-center">
-          <span class="block font-medium">{{ t('sun.dusk') }}</span>
-          {{ format(sunData.times.dusk, 'HH:mm') }}
-        </div>
+
+      <div class="relative h-4 text-xs font-medium text-light tabular-nums">
+        <span
+          v-for="hour in HOUR_TICKS"
+          :key="hour"
+          class="absolute -translate-x-1/2"
+          :style="{ left: `${(100 * hour) / 24}%` }"
+        >
+          {{ String(hour).padStart(2, '0') }}
+        </span>
       </div>
     </div>
   </BaseCard>
