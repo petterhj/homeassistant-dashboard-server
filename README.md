@@ -232,6 +232,7 @@ homeassistant_token:
   includeHistory: true (default) | false
   forecastType: daily | hourly (default) | twice_daily
   annotations: [now, startOfDay, endOfDay] (default)
+  showTimeLabels: true (default) | false # Time labels below the graph ("Now", "14", "20", ...)
 ```
 
 ##### Calendar
@@ -297,6 +298,20 @@ homeassistant_token:
 ```
 
 ## Development
+
+### Docker Compose
+
+```sh
+$ docker compose up --watch
+```
+
+This runs the server with auto reload on http://localhost:8089, and the
+frontend with hot reload on http://localhost:5173. Changes to `server/` and
+`frontend/` are synced into the containers, and changes to dependencies
+rebuild the images. The server uses the `data/` directory.
+
+Set `SERVER_PORT` or `FRONTEND_PORT` to use other host ports. Add
+`--profile ha` to also start the Home Assistant test instance.
 
 ### Server
 

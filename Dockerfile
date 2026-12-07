@@ -1,9 +1,19 @@
-FROM node:22-alpine AS build_frontend
+FROM node:22-alpine AS frontend_deps
+
+WORKDIR /frontend
+COPY ./frontend/package.json ./frontend/package-lock.json /frontend/
+RUN npm ci
+
+# Vite dev server, used by compose.yaml for local development
+FROM frontend_deps AS frontend_dev
 
 COPY ./frontend /frontend
-WORKDIR /frontend
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
-RUN npm ci
+FROM frontend_deps AS build_frontend
+
+COPY ./frontend /frontend
 RUN npm run build
 
 FROM python:3.12-slim AS build_server

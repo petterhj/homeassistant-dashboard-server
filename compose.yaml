@@ -1,0 +1,57 @@
+# Local development: docker compose up --watch
+#
+# - Frontend (Vite, hot reload): http://localhost:5173
+# - Server (FastAPI, auto reload): http://localhost:8089
+#
+# Optional Home Assistant test instance: docker compose --profile ha up --watch
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    environment:
+      DEBUG: "true"
+    ports:
+      - "${SERVER_PORT:-8089}:8000"
+    volumes:
+      - ./data:/app/data
+    develop:
+      watch:
+        # Uvicorn reloads on changes in /app/server when DEBUG is set
+        - action: sync
+          path: ./server
+          target: /app/server
+        - action: rebuild
+          path: ./pyproject.toml
+        - action: rebuild
+          path: ./uv.lock
+
+  frontend:
+    build:
+      context: .
+      target: frontend_dev
+    environment:
+      VITE_SERVER_URL: http://server:8000
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - server
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend
+          target: /frontend
+          ignore:
+            - node_modules/
+            - dist/
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+
+  homeassistant:
+    profiles: [ha]
+    extends:
+      file: dev/homeassistant/docker-compose.yml
+      service: homeassistant

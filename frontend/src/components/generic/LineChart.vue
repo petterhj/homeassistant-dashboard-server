@@ -41,7 +41,19 @@ const props = defineProps({
     default: true,
   },
   xFormat: {
-    type: String,
+    type: [String, Function],
+    required: false,
+    default: null,
+  },
+  xAxisLabels: {
+    // Show x-axis labels without the axis line (defaults to `xAxis`)
+    type: Boolean,
+    required: false,
+    default: null,
+  },
+  xAxisLabelValues: {
+    // Explicit x values to place labels at
+    type: Array,
     required: false,
     default: null,
   },
@@ -111,6 +123,27 @@ const markPointData = computed(() => {
   return data;
 });
 
+const showXAxisLabels = computed(() => props.xAxisLabels ?? props.xAxis);
+
+const xLabelFormatter = computed(() => {
+  if (typeof props.xFormat === 'function') {
+    return props.xFormat;
+  }
+  if (props.xFormat) {
+    return (value) => format(value, props.xFormat);
+  }
+  return {
+    year: '{yyyy}',
+    month: '{MMM}',
+    day: '{d} {MMM}',
+    hour: '{HH}:{mm}',
+    minute: '{HH}:{mm}',
+    second: '{HH}:{mm}:{ss}',
+    millisecond: '{hh}:{mm}:{ss} {SSS}',
+    none: '{yyyy}-{MM}-{dd} {hh}:{mm}:{ss} {SSS}',
+  };
+});
+
 const chartOptions = computed(() => {
   return {
     animation: false,
@@ -143,21 +176,9 @@ const chartOptions = computed(() => {
       },
       axisTick: { show: false },
       axisLabel: {
-        show: props.xAxis,
-        formatter: props.xFormat
-          ? (value) => {
-            return format(value, props.xFormat);
-          }
-          : {
-            year: '{yyyy}',
-            month: '{MMM}',
-            day: '{d} {MMM}',
-            hour: '{HH}:{mm}',
-            minute: '{HH}:{mm}',
-            second: '{HH}:{mm}:{ss}',
-            millisecond: '{hh}:{mm}:{ss} {SSS}',
-            none: '{yyyy}-{MM}-{dd} {hh}:{mm}:{ss} {SSS}',
-          },
+        show: showXAxisLabels.value,
+        ...(props.xAxisLabelValues ? { customValues: props.xAxisLabelValues } : {}),
+        formatter: xLabelFormatter.value,
         fontSize: 12,
         fontWeight: 'bolder',
         hideOverlap: true,

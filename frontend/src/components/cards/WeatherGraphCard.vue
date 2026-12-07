@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { add, sub, parseISO } from 'date-fns';
+import { add, format, parseISO, roundToNearestHours, sub } from 'date-fns';
 import { useI18n } from 'vue-i18n';
 import { useHomeAssistant } from '@/stores/homeassistant';
 import { useCard } from '@/composables/card';
@@ -51,7 +51,13 @@ const props = defineProps({
     required: false,
     default: () => ['now', 'startOfDay', 'endOfDay'],
   },
+  showTimeLabels: {
+    type: Boolean,
+    required: false,
+    default: true,
+  },
 });
+
 const card = useCard(props, {
   title: t('weather.forecast'),
   icon: 'chart-timeline-variant',
@@ -86,8 +92,9 @@ const chartData = computed(() => {
   return [data.sort((a, b) => a[0] - b[0])];
 });
 
+const now = new Date();
+
 const xAxisScale = computed(() => {
-  const now = new Date();
   return {
     min: sub(now, { hours: 12 }),
     max: add(now, { hours: 24 }),
@@ -118,11 +125,23 @@ const yAxisScale = computed(() => {
   };
 });
 
+// "Now" and every six hours around it, leaving out the chart edges (-12h and
+// +24h) where labels would be clipped
+const timeLabelValues = [-6, 0, 6, 12, 18].map((hours) =>
+  hours === 0 ? now : roundToNearestHours(add(now, { hours }))
+);
+
+const formatTimeLabel = (value) => {
+  return value === now.getTime() ? t('datetime.now') : format(value, 'HH');
+};
+
 const chartProps = computed(() => {
   return {
     data: chartData.value,
-    xFormat: 'HH',
+    xFormat: formatTimeLabel,
     xAxis: false,
+    xAxisLabels: props.showTimeLabels,
+    xAxisLabelValues: timeLabelValues,
     xAxisScale: xAxisScale.value,
     yAxis: false,
     yAxisScale: yAxisScale.value,

@@ -2,6 +2,8 @@
 
 ## ?.?.?
 
+- Added time labels below the weather graph ("Now", "14", "20", ...). Hide them
+  with `showTimeLabels: false`.
 - Upgraded to Tailwind CSS v4. Classes used in `style` options keep working,
   with these exceptions:
   - `shadow-sm`, `drop-shadow-sm`, `rounded-sm`, `blur-sm` and
