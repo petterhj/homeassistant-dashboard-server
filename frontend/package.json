@@ -18,23 +18,23 @@
     "date-fns": "^4.1.0",
     "downsample": "^1.4.0",
     "echarts": "^6.0.0",
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.1.0",
     "vue": "^3.5.22",
-    "vue-echarts": "^8.0.0",
-    "vue-i18n": "^11.1.12",
-    "vue-router": "^5.4.0"
+    "vue-echarts": "^8.4.0",
+    "vue-i18n": "^11.5.2",
+    "vue-router": "^5.7.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.1.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-vue": "^6.0.10",
-    "eslint": "^10.13.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.3.5",
+    "vite": "^8.4.4",
     "vue-eslint-parser": "^10.4.1"
   }
 }
