@@ -22,6 +22,23 @@
 - Fixed out of sync frontend lockfile breaking the Docker build.
 - Node.js 22.12 or newer is required to build the frontend.
 
+## [0.10.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.9.0...v0.10.0) (2026-12-23)
+
+
+### Features
+
+* **frontend:** add inactive state option to tile card ([86b734c](https://github.com/petterhj/homeassistant-dashboard-server/commit/86b734c466f183bb08939173cedc04765e918240))
+
+
+### Bug Fixes
+
+* **deps:** bump the frontend group across 1 directory with 6 updates ([69d8aa2](https://github.com/petterhj/homeassistant-dashboard-server/commit/69d8aa2f99ae949d764c06ae411ad6fa6f7b0c9a))
+* **deps:** bump the frontend group across 1 directory with 6 updates ([4bd06ee](https://github.com/petterhj/homeassistant-dashboard-server/commit/4bd06ee0fc9271cf6a2476233cef8edb6813df05))
+* **deps:** bump the python group across 1 directory with 4 updates ([a5b9024](https://github.com/petterhj/homeassistant-dashboard-server/commit/a5b90240485968056013534edffa002972629a0c))
+* **deps:** bump the python group across 1 directory with 4 updates ([d3d6f65](https://github.com/petterhj/homeassistant-dashboard-server/commit/d3d6f650a64294540bde292dfa05a5c6b2a3693b))
+* **frontend:** fit co2 badges within grouped entity columns ([4acf147](https://github.com/petterhj/homeassistant-dashboard-server/commit/4acf14791cd959674cfeb0d991cbdbdde10ed41f))
+* **frontend:** hide completed items in todo list card ([8c181c2](https://github.com/petterhj/homeassistant-dashboard-server/commit/8c181c2611af4abbef02397c0be4bfc2d9081b3b))
+
 ## [0.9.0](https://github.com/petterhj/homeassistant-dashboard-server/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
