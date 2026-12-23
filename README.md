@@ -187,6 +187,7 @@ homeassistant_token:
     - id: co2
       icon: molecule-co2
       highlightAbove: 1000 # optional, values above are highlighted
+      hideUnit: true # optional, hides the unit to save space (default: false)
   entities:
     - entity: climate.heater
       group: temp

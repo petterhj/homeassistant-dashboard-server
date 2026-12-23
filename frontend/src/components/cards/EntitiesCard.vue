@@ -291,16 +291,17 @@ const isHighlighted = (groupConfig, entityConfig) => {
                 class="mdi text-lg leading-6 text-light"
                 :class="`mdi-${groupConfig.icon}`"
               />
+              <!-- Columns are narrow: the badge is set smaller to fit by the icon -->
               <span
                 :class="[
-                  'text-base leading-6',
+                  'leading-6',
                   isHighlighted(groupConfig, getGroupCell(groupConfig, name))
-                    ? 'highlight px-1.5 rounded font-bold'
-                    : 'font-semibold',
+                    ? 'highlight -ml-0.5 px-1 rounded text-sm font-bold'
+                    : 'text-base font-semibold',
                 ]"
               >
                 {{ getValue(getGroupCell(groupConfig, name)).value }}
-                <span class="text-xs font-medium">
+                <span v-if="!groupConfig.hideUnit" class="text-xs font-medium">
                   {{ getValue(getGroupCell(groupConfig, name)).unit }}
                 </span>
               </span>
