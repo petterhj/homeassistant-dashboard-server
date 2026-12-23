@@ -158,6 +158,7 @@ homeassistant_token:
   title: null (default, uses friendly name or id) | false
   icon: flag # defaults to lightning bolt
   variant: plain (default) | callout # callout: outlined, tinted box that stands out
+  inactiveState: null (default) | <state> | [<state>, ...] # shown less prominent
 ```
 
 ##### Entities
