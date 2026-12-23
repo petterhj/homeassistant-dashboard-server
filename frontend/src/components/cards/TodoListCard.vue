@@ -34,7 +34,9 @@ if (!props.title && friendlyName) {
 }
 
 const markdown = new MarkdownIt();
-const todos = await getServiceResponse('todo', 'get_items', props.entity);
+const todos = await getServiceResponse('todo', 'get_items', props.entity, {
+  status: ['needs_action'],
+});
 
 function renderItem(itemSummary) {
   return markdown.render(itemSummary);
